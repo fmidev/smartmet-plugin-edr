@@ -4,7 +4,7 @@
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
 Version: 26.11.11
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -124,8 +124,15 @@ rm -rf $RPM_BUILD_ROOT
 %files
 %defattr(0775,root,root,0775)
 %{_datadir}/smartmet/plugins/edr.so
+%defattr(0644,root,root,0755)
+%dir %{_datadir}/smartmet/config-schema
+%{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Wed Nov 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.11-2.fmi
+- Added a schema of the plugin's configuration settings, installed as
+  config-schema/plugins.edr.json
+
 * Wed Nov 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.11-1.fmi
 - Fixed the Content-Disposition type of GRIB and zip downloads: attachement -> attachment
 - Fixed typos in messages and comments

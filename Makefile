@@ -75,6 +75,8 @@ format:
 install:
 	@mkdir -p $(plugindir)
 	$(INSTALL_PROG) $(LIBFILE) $(plugindir)/$(LIBFILE)
+	@mkdir -p $(datadir)/smartmet/config-schema
+	$(INSTALL_DATA) cnf/config-schema.json $(datadir)/smartmet/config-schema/plugins.edr.json
 
 test:
 	$(MAKE) -C test test
