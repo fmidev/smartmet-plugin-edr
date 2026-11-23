@@ -1,0 +1,1 @@
+GET /timeseries?producer=foreign&param=wmo,name,time,tz,localtime,utctime,Temperature&format=ascii&starttime=2013-01-09T06:00:00&endtime=2013-01-09T18:00:00&hour=12&wmo=16716,10384,06451,03770,08221 HTTP/1.0

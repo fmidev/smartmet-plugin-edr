@@ -542,6 +542,15 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForPlaces(
     unsigned int obs_result_field_index = 0;
     TS::Value missing_value = TS::None();
 
+    // When tz=localtime, format the time and location parameters in the timezone of the
+    // station. The timesteps of the observation engine are in the request level timezone.
+    const bool rezone_to_station = query.useStationTimezone && loc;
+    const auto& timezones = itsPlugin.itsEngines.geoEngine->getTimeZones();
+    const std::string& effective_timezone = rezone_to_station ? loc->timezone : query.timezone;
+    Fmi::TimeZonePtr effective_tz;
+    if (rezone_to_station)
+      effective_tz = timezones.time_zone_from_string(effective_timezone);
+
     // Iterate parameters and store values for all parameters
     // into ret data structure
     for (unsigned int i = 0; i < obsParameters.size(); i++)
@@ -559,7 +568,7 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForPlaces(
           value = TS::location_parameter(loc,
                                          obsParam.param.name(),
                                          query.valueformatter,
-                                         query.timezone,
+                                         effective_timezone,
                                          query.precisions[i],
                                          query.crs);
         auto timeseries = generate_timeseries(state, timestep_vector, value);
@@ -573,12 +582,14 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForPlaces(
         TS::TimeSeries timeseries;
         for (const auto& timestep : timestep_vector)
         {
+          // Time formatters use the zone of the timestep itself
+          const auto ldt = rezone_to_station ? timestep.local_time_in(effective_tz) : timestep;
           TS::Value value = TS::time_parameter(paramname,
-                                               timestep,
+                                               ldt,
                                                state.getTime(),
                                                *loc,
-                                               query.timezone,
-                                               itsPlugin.itsEngines.geoEngine->getTimeZones(),
+                                               effective_timezone,
+                                               timezones,
                                                query.outlocale,
                                                *query.timeformatter,
                                                query.timestring);
@@ -954,6 +965,15 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
     TS::TimeSeriesVectorPtr observation_result_with_added_fields(new TS::TimeSeriesVector());
     observation_result_with_added_fields->reserve(obsParameters.size());
 
+    // When tz=localtime, format the time and location parameters in the timezone of the
+    // station. The timesteps of the observation engine are in the request level timezone.
+    const bool rezone_to_station = query.useStationTimezone && loc;
+    const auto& timezones = itsPlugin.itsEngines.geoEngine->getTimeZones();
+    const std::string& effective_timezone = rezone_to_station ? loc->timezone : query.timezone;
+    Fmi::TimeZonePtr effective_tz;
+    if (rezone_to_station)
+      effective_tz = timezones.time_zone_from_string(effective_timezone);
+
     unsigned int obs_result_field_index = 0;
     for (unsigned int i = 0; i < obsParameters.size(); i++)
     {
@@ -977,7 +997,7 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
             value = TS::location_parameter(loc,
                                            obsParameters[i].param.name(),
                                            query.valueformatter,
-                                           query.timezone,
+                                           effective_timezone,
                                            query.precisions[i],
                                            query.crs);
 
@@ -988,7 +1008,7 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
       else if (TS::is_time_parameter(paramname))
       {
         // add data for time fields
-        Spine::Location dummyloc(0, 0, "", query.timezone);
+        Spine::Location dummyloc(0, 0, "", effective_timezone);
 
         TS::TimeSeriesGroupPtr grp(new TS::TimeSeriesGroup);
         TS::TimeSeries time_ts;
@@ -996,12 +1016,14 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
 
         for (const auto& ts : ts_vector)
         {
+          // Time formatters use the zone of the timestep itself
+          const auto ldt = rezone_to_station ? ts.local_time_in(effective_tz) : ts;
           TS::Value value = TS::time_parameter(paramname,
-                                               ts,
+                                               ldt,
                                                state.getTime(),
                                                (loc ? *loc : dummyloc),
-                                               query.timezone,
-                                               itsPlugin.itsEngines.geoEngine->getTimeZones(),
+                                               effective_timezone,
+                                               timezones,
                                                query.outlocale,
                                                *query.timeformatter,
                                                query.timestring);
