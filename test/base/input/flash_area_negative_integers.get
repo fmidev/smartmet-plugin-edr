@@ -1,0 +1,1 @@
+GET /edr/collections/flash/area?coords=POLYGON((9+60,11+60,11+67,9+67,9+60))&datetime=2013-08-05T00:50:00Z/2013-08-05T00:50:30Z&parameter-name=peak_current HTTP/1.0

@@ -1,0 +1,108 @@
+{
+	"type" : "Coverage",
+	"domain" : 
+	{
+		"domainType" : "PointSeries",
+		"referencing" : 
+		[
+			{
+				"coordinates" : 
+				[
+					"x",
+					"y"
+				],
+				"system" : 
+				{
+					"id" : "OGC:CRS84",
+					"type" : "GeographicCRS"
+				}
+			},
+			{
+				"coordinates" : 
+				[
+					"t"
+				],
+				"system" : 
+				{
+					"calendar" : "Gregorian",
+					"type" : "TemporalRS"
+				}
+			}
+		],
+		"type" : "Domain",
+		"axes" : 
+		{
+			"t" : 
+			{
+				"values" : 
+				[
+					"2013-08-05T00:50:02Z",
+					"2013-08-05T00:50:09Z"
+				]
+			},
+			"x" : 
+			{
+				"values" : 
+				[
+					20.44650
+				]
+			},
+			"y" : 
+			{
+				"values" : 
+				[
+					67.54290
+				]
+			}
+		}
+	},
+	"parameters" : 
+	{
+		"peak_current" : 
+		{
+			"id" : "peak_current",
+			"type" : "Parameter",
+			"description" : 
+			{
+				"fi" : "peak_current"
+			},
+			"label" : 
+			{
+				"fi" : "peak_current"
+			},
+			"observedProperty" : 
+			{
+				"id" : "peak_current",
+				"label" : 
+				{
+					"fi" : "peak_current"
+				}
+			}
+		}
+	},
+	"ranges" : 
+	{
+		"peak_current" : 
+		{
+			"axisNames" : 
+			[
+				"t",
+				"y",
+				"x"
+			],
+			"dataType" : "integer",
+			"shape" : 
+			[
+				2,
+				1,
+				1
+			],
+			"type" : "NdArray",
+			"values" : 
+			[
+				13,
+				-15
+			]
+		}
+	}
+}

@@ -93,7 +93,7 @@ ValueType get_value_type(const DataValue &dv)
   if (std::get_if<std::string>(&data) != nullptr)
     return ValueType::stringValue;
 
-  if (std::get_if<std::size_t>(&data) != nullptr)
+  if (std::get_if<std::size_t>(&data) != nullptr || std::get_if<long>(&data) != nullptr)
     return ValueType::intValue;
 
   if (std::get_if<double>(&data) != nullptr)
@@ -167,6 +167,10 @@ void append_data_value(std::string &out, const DataValue &dv, int precision)
   else if (const auto *ivalue = std::get_if<std::size_t>(&data))
   {
     out += Fmi::to_string(*ivalue);
+  }
+  else if (const auto *lvalue = std::get_if<long>(&data))
+  {
+    out += Fmi::to_string(*lvalue);
   }
   else if (const auto *dvalue = std::get_if<double>(&data))
   {

@@ -54,13 +54,14 @@ class DataValue
       : data(value), isStringObject(_isStringObject) {}
   DataValue(bool value) : data(value) {}
   DataValue(std::size_t value) : data(value) {}
-  DataValue(int value) : data(std::size_t(value)) {}
+  // Note: a signed alternative is needed, as size_t a negative value would wrap around
+  DataValue(int value) : data(static_cast<long>(value)) {}
   DataValue(double value) : data(value) {}
   DataValue(const NullValue &value) : data(value) {}
 
   std::string to_string(int precision = DEFAULT_PRECISION) const;
   ValueType valueType() const;
-  const std::variant<NullValue, std::string, double, std::size_t, bool> &get_data() const
+  const std::variant<NullValue, std::string, double, std::size_t, long, bool> &get_data() const
   {
     return data;
   }
@@ -68,7 +69,7 @@ class DataValue
   bool isStringObjectValue() const { return isStringObject; }
 
  private:
-  std::variant<NullValue, std::string, double, std::size_t, bool> data;
+  std::variant<NullValue, std::string, double, std::size_t, long, bool> data;
   bool isStringObject = false;
 };
 
