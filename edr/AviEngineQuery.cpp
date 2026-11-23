@@ -132,14 +132,15 @@ void checkAviEnginePositionQuery(const Query &query,
   {
     // For position query set maxdistance 1 km
     auto wkt = query.requestWKT;
-    int radius = 1.0;
+    // The radius is in kilometres and may have decimals (for example within=500 metres)
+    double radius = 1.0;
     if (edrQuery.query_type == EDRQueryType::Radius)
     {
       std::string::size_type n = wkt.find(':');
       if (n == std::string::npos)
         throw Fmi::Exception(BCP, "Error! Radius query must contain radius!", nullptr);
 
-      radius = Fmi::stoi(wkt.substr(n + 1));
+      radius = Fmi::stod(wkt.substr(n + 1));
       wkt = wkt.substr(0, n);
     }
 
@@ -181,7 +182,7 @@ void checkAviEngineAreaQuery(const Query &query, SmartMet::Engine::Avi::QueryOpt
       std::string::size_type n = wkt.find(':');
       if (n != std::string::npos)
       {
-        queryOptions.itsLocationOptions.itsMaxDistance = (Fmi::stoi(wkt.substr(n + 1)) * 1000);
+        queryOptions.itsLocationOptions.itsMaxDistance = (Fmi::stod(wkt.substr(n + 1)) * 1000);
         queryOptions.itsLocationOptions.itsNumberOfNearestStations = 1;
         wkt = wkt.substr(0, n);
       }
