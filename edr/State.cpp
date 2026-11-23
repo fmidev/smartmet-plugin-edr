@@ -130,7 +130,7 @@ const Engine::Avi::Engine* State::getAviEngine() const
   }
 }
 
-const EDRProducerMetaData& State::getAviMetaData() const
+EDRProducerMetaData State::getAviMetaData() const
 {
   try
   {

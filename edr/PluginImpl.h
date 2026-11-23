@@ -110,7 +110,9 @@ class PluginImpl
     const Spine::HTTP::Request& request) const;
 
 #ifndef WITHOUT_AVI
-  const EDRProducerMetaData& getAviMetaData() const;
+  // Returned by value: a reference would point into a metadata snapshot which the update
+  // thread may replace and free at any time
+  EDRProducerMetaData getAviMetaData() const;
 #endif
 
  private:

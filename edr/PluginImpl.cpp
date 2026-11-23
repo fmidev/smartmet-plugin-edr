@@ -2577,7 +2577,7 @@ EDRMetaData PluginImpl::getProducerMetaData(const std::string& producer) const
 }
 
 #ifndef WITHOUT_AVI
-const EDRProducerMetaData& PluginImpl::getAviMetaData() const
+EDRProducerMetaData PluginImpl::getAviMetaData() const
 {
   auto metadata = itsMetaData.load();
 
