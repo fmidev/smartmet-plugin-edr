@@ -2776,6 +2776,28 @@ void check_parameter_names(const std::list<std::string>& param_names,
                        collection_id + "', see the parameter_names of the collection metadata");
 }
 
+// Normalize a z value or list: the items are trimmed and whole numbers are written as integers
+// (850.0 -> 850), since the levels are parsed as integers later on. The values have already
+// been validated to be numbers.
+std::string normalize_z_list(const std::string& z)
+{
+  std::vector<std::string> parts;
+  boost::algorithm::split(parts, z, boost::algorithm::is_any_of(","));
+
+  std::string ret;
+  for (auto& part : parts)
+  {
+    boost::algorithm::trim(part);
+    const double value = Fmi::stod(part);
+    if (value == std::floor(value) && std::abs(value) < 1e9)
+      part = Fmi::to_string(static_cast<long>(value));
+    if (!ret.empty())
+      ret.append(",");
+    ret.append(part);
+  }
+  return ret;
+}
+
 // Appends the levels of the vertical extent of the collection to z. If z was given, the levels
 // are floored and limited to the requested range.
 void append_vertical_extent_levels(const EDRMetaData& emd,
@@ -2917,6 +2939,8 @@ std::string EDRQueryParams::parseParameterNamesAndZ(const State& state,
         z.clear();
         zWasRange = true;
       }
+      else
+        z = normalize_z_list(z);
     }
     else
       z = itsCoordinateFilter.getLevels();
