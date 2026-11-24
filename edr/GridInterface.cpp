@@ -2887,6 +2887,8 @@ void GridInterface::extractQueryResult(std::shared_ptr<QueryServer::Query>& grid
       if ((gridQuery->mQueryParameterList[pp].mFlags &
            QueryServer::QueryParameter::Flags::AlternativeParameter) == 0)
       {
+        Fmi::check_cancelled();
+
         std::vector<TS::TimeSeriesData> aggregatedData;
 
         TS::TimeSeriesPtr tsForParameter(new TS::TimeSeries);

@@ -1996,6 +1996,8 @@ void process_parameters_one_point(const std::vector<TS::TimeSeriesData> &outdata
     // iterate columns (parameters)
     for (unsigned int j = 0; j < outdata.size(); j++)
     {
+      Fmi::check_cancelled();
+
       auto parameter_name = query_parameters[j].name();
 
       // BRAINSTORM-3116 'level' kludge, FIXME !
@@ -2968,7 +2970,10 @@ bool append_trajectory_coverages(Json::Value &coverages,
     return true;
 
   for (double level : levels)
+  {
+    Fmi::check_cancelled();
     append_trajectory_level_coverage(coverages, dpp, dpn, emd, level, levels_present);
+  }
 
   return levels_present;
 }
@@ -2996,13 +3001,15 @@ Json::Value format_coverage_collection_trajectory(
     auto coverages = Json::Value(Json::ValueType::arrayValue);
 
     for (const auto &trajectory : trajectories)
-      if (!trajectory.first.empty())
-        levels_present = (append_trajectory_coverages(coverages,
-                                                      trajectory.first,
-                                                      trajectory.second,
-                                                      emd,
-                                                      coordinate_filter) ||
-                          levels_present);
+    {
+      if (trajectory.first.empty())
+        continue;
+      Fmi::check_cancelled();
+      levels_present =
+          (append_trajectory_coverages(
+               coverages, trajectory.first, trajectory.second, emd, coordinate_filter) ||
+           levels_present);
+    }
 
     coverage_collection =
         add_prologue_coverage_collection(emd, query_parameters, levels_present, "Trajectory",
@@ -3384,6 +3391,8 @@ void collect_vertical_profile_values(const std::vector<TS::TimeSeriesData>& outd
   // iterate columns (parameters)
   for (unsigned int j = 0; j < outdata.size(); j++)
   {
+    Fmi::check_cancelled();
+
     auto parameter_name = query_parameters[j].name();
     const auto& parameter_precision = emd.getPrecision(parameter_name);
     boost::algorithm::to_lower(parameter_name);
@@ -3812,6 +3821,8 @@ Json::Value format_output_data_vertical_profile(
 
     for (std::size_t coverageIdx = 0; (step.tStep < timeSteps);)
     {
+      Fmi::check_cancelled();
+
       auto domain = vertical_profile_domain(lon_timed_value,
                                             lat_timed_value,
                                             longitude_precision,
@@ -4766,6 +4777,7 @@ Json::Value formatCorridorOutputData(const TS::OutputData &outputData,
     std::map<std::string, std::vector<std::optional<TS::Value>>> values;
     for (const auto &dpp_item : dpp)
     {
+      Fmi::check_cancelled();
       auto &array = values[dpp_item.first];
       array.resize(nt * nz * npos);
       place_parameter_values(dpp_item.second, times, zs, npos, position, array);
@@ -4781,6 +4793,8 @@ Json::Value formatCorridorOutputData(const TS::OutputData &outputData,
     // ordered by time
     for (std::size_t j = 0; j < corridor.ny; j++)
     {
+      Fmi::check_cancelled();
+
       auto domain = Json::Value(Json::ValueType::objectValue);
       domain["type"] = Json::Value("Domain");
       domain["axes"] = Json::Value(Json::ValueType::objectValue);
