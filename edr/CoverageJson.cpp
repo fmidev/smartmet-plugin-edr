@@ -4228,13 +4228,24 @@ Json::Value numeric_json_value(const std::optional<TS::Value>& value, int precis
   return Json::Value();
 }
 
+// The JSON value of a level: whole numbers without decimals, levels interpolated with
+// resolution-z with as many decimals as needed, at most three
+Json::Value level_json_value(double z)
+{
+  int precision = 0;
+  for (double scale = 1; precision < 3 && std::abs(z * scale - std::round(z * scale)) > 1e-6;
+       scale *= 10)
+    precision++;
+  return Json::Value(z, precision);
+}
+
 // The z axis values
 Json::Value z_axis(const std::vector<double>& zs)
 {
   auto z_axis = Json::Value(Json::ValueType::objectValue);
   z_axis["values"] = Json::Value(Json::ValueType::arrayValue);
   for (auto z : zs)
-    z_axis["values"].append(Json::Value(z, 0));
+    z_axis["values"].append(level_json_value(z));
   return z_axis;
 }
 
@@ -4669,7 +4680,7 @@ Json::Value multipoint_coverage(const DataPerParameter& dpp,
       tuple[0] = Json::Value(positions.xs[i], longitude_precision);
       tuple[1] = Json::Value(positions.ys[i], latitude_precision);
       if (has_z)
-        tuple[2] = Json::Value(zs[k], 0);
+        tuple[2] = level_json_value(zs[k]);
       composite["values"][n++] = tuple;
     }
 

@@ -1,0 +1,158 @@
+{
+	"type" : "Coverage",
+	"domain" : 
+	{
+		"domainType" : "Grid",
+		"referencing" : 
+		[
+			{
+				"coordinates" : 
+				[
+					"x",
+					"y"
+				],
+				"system" : 
+				{
+					"id" : "OGC:CRS84",
+					"type" : "GeographicCRS"
+				}
+			},
+			{
+				"coordinates" : 
+				[
+					"z"
+				],
+				"system" : 
+				{
+					"type" : "VerticalCRS",
+					"description" : 
+					{
+						"en" : "Pressure level in hPa"
+					}
+				}
+			},
+			{
+				"coordinates" : 
+				[
+					"t"
+				],
+				"system" : 
+				{
+					"calendar" : "Gregorian",
+					"type" : "TemporalRS"
+				}
+			}
+		],
+		"type" : "Domain",
+		"axes" : 
+		{
+			"t" : 
+			{
+				"values" : 
+				[
+					"2008-09-09T12:00:00Z"
+				]
+			},
+			"x" : 
+			{
+				"num" : 2,
+				"start" : 24.50000,
+				"stop" : 25.00000
+			},
+			"y" : 
+			{
+				"num" : 2,
+				"start" : 60.00000,
+				"stop" : 60.50000
+			},
+			"z" : 
+			{
+				"values" : 
+				[
+					500,
+					666.667,
+					833.333,
+					1000
+				]
+			}
+		}
+	},
+	"parameters" : 
+	{
+		"temperature" : 
+		{
+			"id" : "Temperature",
+			"type" : "Parameter",
+			"description" : 
+			{
+				"fi" : "Ilman lämpötila"
+			},
+			"label" : 
+			{
+				"fi" : "Temperature"
+			},
+			"observedProperty" : 
+			{
+				"id" : "Temperature",
+				"label" : 
+				{
+					"fi" : "Temperature"
+				}
+			},
+			"unit" : 
+			{
+				"id" : "http://codes.wmo.int/common/unit/_degC",
+				"label" : 
+				{
+					"fi" : "Celsius"
+				},
+				"symbol" : 
+				{
+					"type" : "https://qudt.org/vocab/unit/DEG_C",
+					"value" : "°C"
+				}
+			}
+		}
+	},
+	"ranges" : 
+	{
+		"temperature" : 
+		{
+			"axisNames" : 
+			[
+				"t",
+				"z",
+				"y",
+				"x"
+			],
+			"dataType" : "float",
+			"shape" : 
+			[
+				1,
+				4,
+				2,
+				2
+			],
+			"type" : "NdArray",
+			"values" : 
+			[
+				-13.4,
+				-13.1,
+				-13.6,
+				-13.4,
+				-1.6,
+				-1.5,
+				-1.7,
+				-1.6,
+				3.8,
+				3.6,
+				2.6,
+				2.7,
+				11.0,
+				11.3,
+				12.0,
+				12.6
+			]
+		}
+	}
+}
