@@ -691,9 +691,9 @@ void EDRQueryParams::setDataQuery(const EDRMetaData& emd)
   itsEDRQuery.query_id = EDRQueryId::DataQuery;
 
   // The collection tells the source: without it a querydata collection whose producer
-  // name is also a grid producer would be read from the grid engine
-  if (req.getParameter("source"))
-    return;
+  // name is also a grid producer would be read from the grid engine. A source given by the
+  // client is not obeyed: the metadata and the checks of the query are those of the collection.
+  req.removeParameter("source");
   if (emd.metadata_source == SourceEngine::Querydata)
     req.addParameter("source", "querydata");
   else if (emd.metadata_source == SourceEngine::Grid)
