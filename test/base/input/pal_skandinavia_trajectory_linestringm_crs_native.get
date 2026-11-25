@@ -1,0 +1,1 @@
+GET /edr/collections/pal_skandinavia/trajectory?crs=native&coords=LINESTRINGM(24.1+61.1+1217937600,25.2+62.2+1217937600)&parameter-name=Temperature HTTP/1.0

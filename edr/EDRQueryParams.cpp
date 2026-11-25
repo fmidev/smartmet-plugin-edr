@@ -1135,6 +1135,7 @@ std::string parse_trajectory_line(const std::string& line,
                                   const std::string& dims,
                                   const std::string& geometry_name,
                                   const std::string& coords,
+                                  const CRSInfoPtr& crs,
                                   CoordinateFilter& coordinate_filter)
 {
   if (dims.empty())
@@ -1157,8 +1158,14 @@ std::string parse_trajectory_line(const std::string& line,
       ret += ',';
     ret += parts[0] + " " + parts[1];
 
-    const double lon = Fmi::stod(parts[0]);
-    const double lat = Fmi::stod(parts[1]);
+    // The filter compares the output coordinates, with crs=native they are in the native
+    // CRS but the requested ones in longitude/latitude
+    std::vector<double> x{Fmi::stod(parts[0])};
+    std::vector<double> y{Fmi::stod(parts[1])};
+    if (crs && crs->isNative())
+      crs->fromWGS84(x, y);
+    const double lon = x[0];
+    const double lat = y[0];
     if (dims == "ZM")
       coordinate_filter.add(
           lon, lat, Fmi::stod(parts[2]), Fmi::date_time::from_time_t(Fmi::stod(parts[3])));
@@ -1175,6 +1182,7 @@ std::string parse_trajectory_multiline(const std::string& geometry_values,
                                        const std::string& dims,
                                        const std::string& geometry_name,
                                        const std::string& coords,
+                                       const CRSInfoPtr& crs,
                                        CoordinateFilter& coordinate_filter)
 {
   std::string wkt = "MULTILINESTRING(";
@@ -1205,6 +1213,7 @@ std::string parse_trajectory_multiline(const std::string& geometry_values,
                                  dims,
                                  geometry_name,
                                  coords,
+                                 crs,
                                  coordinate_filter) +
            ")";
     first = false;
@@ -1258,13 +1267,13 @@ std::string EDRQueryParams::parseTrajectoryAndCorridor(const std::string& coords
     auto radius = wkt.substr(wkt.rfind(')') + 1);
 
     if (!multi)
-      wkt =
-          "LINESTRING(" +
-          parse_trajectory_line(geometry_values, dims, geometry_name, coords, itsCoordinateFilter) +
-          ")";
+      wkt = "LINESTRING(" +
+            parse_trajectory_line(
+                geometry_values, dims, geometry_name, coords, itsEDRQuery.crs, itsCoordinateFilter) +
+            ")";
     else
       wkt = parse_trajectory_multiline(
-          geometry_values, dims, geometry_name, coords, itsCoordinateFilter);
+          geometry_values, dims, geometry_name, coords, itsEDRQuery.crs, itsCoordinateFilter);
 
     if (!radius.empty())
       wkt.append(radius);
