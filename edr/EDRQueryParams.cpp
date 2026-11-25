@@ -1056,9 +1056,10 @@ std::string EDRQueryParams::parsePosition(const std::string& coords)
     boost::algorithm::to_upper(wkt);
     boost::algorithm::trim(wkt);
     auto geometry_name = wkt.substr(0, wkt.find('('));
+    // "MULTIPOINT Z" is equivalent to "MULTIPOINTZ"
+    boost::algorithm::erase_all(geometry_name, " ");
     if (geometry_name == "MULTIPOINTZ")
     {
-      boost::algorithm::trim(geometry_name);
       auto len = (wkt.rfind(')') - wkt.find('(') - 1);
       auto geometry_values = wkt.substr(wkt.find('(') + 1, len);
       std::vector<std::string> coordinates;
