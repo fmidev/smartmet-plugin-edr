@@ -307,6 +307,20 @@ bool etag_only(const Spine::HTTP::Request& request,
   }
 }
 
+// The values of an option and of its singular form, which may both be given
+std::optional<std::string> both_options(const Spine::HTTP::Request& theRequest,
+                                        const std::string& plural,
+                                        const std::string& singular)
+{
+  auto values = theRequest.getParameter(plural);
+  auto value = theRequest.getParameter(singular);
+  if (!values)
+    return value;
+  if (value)
+    *values += "," + *value;
+  return values;
+}
+
 void parse_lonlats(const std::optional<std::string>& lonlats,
                    Spine::HTTP::Request& request,
                    std::string& wkt_multipoint)
@@ -707,15 +721,9 @@ void PluginImpl::grouplocations(Spine::HTTP::Request& request) const
 {
   try
   {
-    auto lonlats = request.getParameter("lonlats");
-    if (!lonlats)
-      lonlats = request.getParameter("lonlat");
-    auto latlons = request.getParameter("latlons");
-    if (!latlons)
-      latlons = request.getParameter("latlon");
-    auto places = request.getParameter("places");
-    if (!places)
-      places = request.getParameter("place");
+    auto lonlats = both_options(request, "lonlats", "lonlat");
+    auto latlons = both_options(request, "latlons", "latlon");
+    auto places = both_options(request, "places", "place");
     auto keyword = request.getParameter("keyword");
     auto fmisid = request.getParameter("fmisid");
     auto lpnn = request.getParameter("lpnn");
