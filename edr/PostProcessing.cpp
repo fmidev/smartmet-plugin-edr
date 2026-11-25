@@ -284,10 +284,11 @@ void fill_table(CommonQuery& query, TS::OutputData& outputData, Spine::Table& ta
     TS::TableFeeder tf(table, query.valueformatter, query.precisions);
     int startRow = tf.getCurrentRow();
 
-    std::string locationName(outputData[0].first);
-
-    // if observations exists they are first in the result set
-    if (locationName == "_obs_")
+    // The observations are put first in the result set. Their blocks may be after the
+    // forecast blocks when a forecast producer is before an observation producer.
+    if (std::any_of(outputData.begin(),
+                    outputData.end(),
+                    [](const auto& output) { return output.first == "_obs_"; }))
       add_data_to_table(query.poptions.parameters(), tf, outputData, "_obs_", startRow);
 
     // iterate locations

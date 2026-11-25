@@ -1,0 +1,1 @@
+GET /timeseries?format=ascii&places=Tampere&param=name,time,Temperature&timestep=data&producer=pal2;opendata&starttime=201303270600&endtime=201308042130 HTTP/1.0
