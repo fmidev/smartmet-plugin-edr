@@ -1499,6 +1499,22 @@ void EDRQueryParams::corridorCentreLevels(std::string& centre_lo, std::string& c
     throw EDRException("Invalid 'z' query parameter '" + z + "'");
   if (centre_hi.empty())
     centre_hi = centre_lo;
+
+  // A list (or the list generated from a repeating interval) may be in any order, and
+  // parseRangeListValue returns its first and last items
+  if (!zIsRange && z.find(',') != std::string::npos)
+  {
+    std::vector<std::string> z_list;
+    boost::algorithm::split(z_list, z, boost::algorithm::is_any_of(","));
+    for (auto& item : z_list)
+    {
+      boost::algorithm::trim(item);
+      if (Fmi::stod(item) < Fmi::stod(centre_lo))
+        centre_lo = item;
+      if (Fmi::stod(item) > Fmi::stod(centre_hi))
+        centre_hi = item;
+    }
+  }
 }
 
 // ----------------------------------------------------------------------
