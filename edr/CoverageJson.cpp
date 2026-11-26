@@ -2399,7 +2399,9 @@ void set_parameter_value(const time_coord_value &value,
   }
 }
 
-void set_level_value(const bool &levels_present, const int &level, Json::Value &domain_axes)
+Json::Value level_json_value(double z);
+
+void set_level_value(const bool &levels_present, double level, Json::Value &domain_axes)
 {
   try
   {
@@ -2407,7 +2409,7 @@ void set_level_value(const bool &levels_present, const int &level, Json::Value &
     {
       auto domain_axes_z = Json::Value(Json::ValueType::objectValue);
       domain_axes_z["values"] = Json::Value(Json::ValueType::arrayValue);
-      domain_axes_z["values"][0] = Json::Value(level);
+      domain_axes_z["values"][0] = level_json_value(level);
       domain_axes["z"] = domain_axes_z;
     }
   }
@@ -2444,7 +2446,7 @@ Json::Value build_point_domain(const std::vector<time_coord_value> &values,
                                const int &longitude_precision,
                                const int &latitude_precision,
                                const bool &levels_present,
-                               const int &level)
+                               double level)
 {
   try
   {
@@ -2649,7 +2651,7 @@ Json::Value format_coverage_collection_point(const DataPerParameter &dpp,
         coverage["domain"] =
             build_point_domain(*domain_source->values, domain_source->groups[point_idx],
                                longitude_precision, latitude_precision, levels_present,
-                               static_cast<int>(level));
+                               level);
 
         coverage["ranges"] =
             build_point_ranges(params_at_level, point_idx, isAviProducer, levels_present);
