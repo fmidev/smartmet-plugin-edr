@@ -137,8 +137,25 @@ void GridEngineQuery::getWktLocationDefinition(Spine::LocationPtr& loc,
     //   For EDR queries
     //********************************************* */
     svgPath = query.wktGeometries.getSvgPath(tloc.loc->name);
-    convertSvgPathToPolygonPath(svgPath, polygonPath);
-    merge_single_point_polygons(polygonPath);
+    OGRwkbGeometryType geomType =
+        query.wktGeometries.getGeometry(tloc.loc->name)->getGeometryType();
+    if (query.step > 0 && geomType == wkbLineString)
+    {
+      // A 2D trajectory is sampled at 'step' km intervals, as for querydata
+      T::Coordinate_vec pathPoints;
+      append_location_points(pathPoints,
+                             get_location_list(svgPath,
+                                               tloc.tag,
+                                               query.step,
+                                               *itsPlugin.itsEngines.geoEngine,
+                                               itsPlugin.itsConfig.requestLimits()));
+      polygonPath.push_back(pathPoints);
+    }
+    else
+    {
+      convertSvgPathToPolygonPath(svgPath, polygonPath);
+      merge_single_point_polygons(polygonPath);
+    }
   }
 }
 
