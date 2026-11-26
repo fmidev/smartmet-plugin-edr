@@ -1,0 +1,1 @@
+GET /timeseries?producer=pal_skandinavia&param=name,time,max_t(temperature)&starttime=2008-08-06T00:00:00Z&timesteps=1&bbox=24,60,25,61:10&format=json&tz=UTC HTTP/1.0

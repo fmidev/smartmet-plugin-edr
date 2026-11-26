@@ -68,12 +68,12 @@ ObsQueryParams::ObsQueryParams(const Spine::HTTP::Request& req)
       // Since this constructor is called e.g. for querydata collections too which may have
       // vertical axis, allow 3d bbox but ignore z -coordinates
 
-      auto parts = UtilityFunctions::parseBBox(bbox, true);
-
-      std::string lat2(parts[3]);
-      auto radius_pos = lat2.find(':');
+      // The optional radius (bbox=lon,lat,lon,lat:radius) is not part of the coordinates
+      auto radius_pos = bbox.find(':');
       if (radius_pos != string::npos)
-        lat2.resize(radius_pos);
+        bbox.resize(radius_pos);
+
+      auto parts = UtilityFunctions::parseBBox(bbox, true);
 
       if (!parts[0].empty())
         boundingBox["minx"] = Fmi::stod(parts[0]);
@@ -85,7 +85,7 @@ ObsQueryParams::ObsQueryParams(const Spine::HTTP::Request& req)
         boundingBox["maxx"] = Fmi::stod(parts[2]);
 
       if (!parts[3].empty())
-        boundingBox["maxy"] = Fmi::stod(lat2);
+        boundingBox["maxy"] = Fmi::stod(parts[3]);
     }
     // Data filter options
     add_sql_data_filter(req, "station_id", dataFilter);
