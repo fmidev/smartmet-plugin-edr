@@ -4,6 +4,7 @@
 #include "ParameterInfo.h"
 #include "UtilityFunctions.h"
 #include <boost/algorithm/string.hpp>
+#include <macgyver/Cancellation.h>
 #include <macgyver/DateTime.h>
 #include <macgyver/Exception.h>
 #include <macgyver/Hash.h>
@@ -655,6 +656,8 @@ Json::Value format_output_data_one_point(const TS::OutputData &outputData,
 
     for (const auto &tmp : outputData)
     {
+      Fmi::check_cancelled();
+
       const auto &outdata = tmp.second;
 
       // iterate columns (parameters)
@@ -823,6 +826,8 @@ Json::Value format_output_data_position(const TS::OutputData &outputData,
 
     for (const auto &output : outputData)
     {
+      Fmi::check_cancelled();
+
       const auto &outdata = output.second;
 
       // iterate columns (parameters)
@@ -990,6 +995,8 @@ DataPerParameter get_data_per_parameter(const TS::OutputData &outputData,
 
     for (const auto &output : outputData)
     {
+      Fmi::check_cancelled();
+
       const auto &outdata = output.second;
 
       // iterate columns (parameters)
@@ -1153,6 +1160,8 @@ Json::Value format_output_data_feature_collection(
     auto output_name = dpn.cbegin();
     for (const auto &item : dpp)
     {
+      Fmi::check_cancelled();
+
       const auto &parameter_name = item.first;
       const auto &level_values = item.second;
       const auto parameter_precision = emd.getPrecision(parameter_name);

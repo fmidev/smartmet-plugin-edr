@@ -14,6 +14,7 @@
 #include <grid-files/identification/GridDef.h>
 #include <grid-files/identification/LevelDef.h>
 #include <grid-files/identification/ProcessingTypeDef.h>
+#include <macgyver/Cancellation.h>
 #include <macgyver/DateTime.h>
 #include <macgyver/Exception.h>
 #include <macgyver/StringConversion.h>
@@ -258,6 +259,10 @@ JsonValue runJson(const Engine::Grid::Engine& engine,
   std::map<std::string, ParameterInfo> parameters;
   for (uint i = 0; i < list.getLength(); i++)
   {
+    // The run is cached only once complete, nobody waits for it
+    if ((i & 1023) == 0)
+      Fmi::check_cancelled();
+
     const auto* c = list.getContentInfoByIndex(i);
     if (c == nullptr)
       continue;

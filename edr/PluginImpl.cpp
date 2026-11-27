@@ -1907,6 +1907,8 @@ void PluginImpl::handleProducer(const Spine::HTTP::Request& theRequest,
       }
       catch (...)
       {
+        Fmi::rethrow_if_cancelled();
+
         // The first reason, e.g. an unknown parameter of the producer
         Fmi::Exception e = Fmi::Exception::Trace(BCP, "Listing the sensors failed");
         const auto* first = e.getFirstException();
@@ -1928,6 +1930,7 @@ void PluginImpl::handleProducer(const Spine::HTTP::Request& theRequest,
       }
       catch (...)
       {
+        Fmi::rethrow_if_cancelled();
         send_problem(theResponse,
                      Spine::HTTP::Status::not_found,
                      "No model run " + origintime + " of grid producer " + name);
