@@ -244,6 +244,10 @@ parameter-name=windcompass8,smartsymboltext&lang=en
 
 Parameter z defines vertical level(s) to return data from i.e. z=level. Lever may be for example pressure level or hybrid level.
 
+Levels which are not in the collection are not an error: they are ignored and the response
+contains only the requested levels which exist, so a client may send a fixed list of levels to
+collections with different vertical levels.
+
 _Example 1 - A single vertical level_
 
 For example 850hPa pressure level is being queried:
