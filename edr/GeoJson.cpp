@@ -704,6 +704,77 @@ Json::Value format_output_data_one_point(const TS::OutputData &outputData,
   }
 }
 
+// One Point feature per row of the result (flashes)
+Json::Value format_output_data_moving_points(
+    const TS::OutputData& outputData,
+    const EDRMetaData& emd,
+    const std::pair<std::size_t, std::size_t>& lonlat_columns,
+    const std::vector<Spine::Parameter>& query_parameters,
+    const CustomDimReferences& custom_dim_refs)
+{
+  try
+  {
+    const auto& outdata = outputData.front().second;
+    const auto& lons = *std::get<TS::TimeSeriesPtr>(outdata[lonlat_columns.first]);
+    const auto& lats = *std::get<TS::TimeSeriesPtr>(outdata[lonlat_columns.second]);
+    const auto lon_precision = emd.getPrecision("longitude");
+    const auto lat_precision = emd.getPrecision("latitude");
+
+    auto feature_collection = Json::Value(Json::ValueType::objectValue);
+    feature_collection["type"] = Json::Value("FeatureCollection");
+    feature_collection["parameters"] =
+        get_edr_series_parameters(query_parameters, emd, custom_dim_refs);
+
+    std::vector<TS::LonLat> coordinates;
+    auto features = Json::Value(Json::ValueType::arrayValue);
+    for (std::size_t k = 0; k < lons.size(); k++)
+    {
+      const double lon = as_double(lons[k].value);
+      const double lat = as_double(lats[k].value);
+      coordinates.emplace_back(lon, lat);
+
+      auto geometry = Json::Value(Json::ValueType::objectValue);
+      geometry["type"] = Json::Value("Point");
+      auto point_coordinates = Json::Value(Json::ValueType::arrayValue);
+      point_coordinates[0] = Json::Value(lon, lon_precision);
+      point_coordinates[1] = Json::Value(lat, lat_precision);
+      geometry["coordinates"] = std::move(point_coordinates);
+
+      auto properties = Json::Value(Json::ValueType::objectValue);
+      for (std::size_t j = 0; j < outdata.size(); j++)
+      {
+        auto parameter_name = query_parameters[j].name();
+        const auto parameter_precision = emd.getPrecision(parameter_name);
+        boost::algorithm::to_lower(parameter_name);
+        if (lon_lat_level_param(parameter_name))
+          continue;
+        auto values = Json::Value(Json::ValueType::arrayValue);
+        add_value(std::get<TS::TimeSeriesPtr>(outdata[j])->at(k), values, 0, parameter_precision);
+        properties[parse_parameter_name(query_parameters[j].originalName())] = std::move(values);
+      }
+      auto time_values = Json::Value(Json::ValueType::arrayValue);
+      time_values[0] =
+          Json::Value(Fmi::date_time::to_iso_extended_string(lons[k].time.utc_time()) + "Z");
+      properties["time"] = std::move(time_values);
+
+      auto feature = Json::Value(Json::ValueType::objectValue);
+      feature["type"] = Json::Value("Feature");
+      feature["geometry"] = std::move(geometry);
+      feature["properties"] = std::move(properties);
+      features.append(std::move(feature));
+    }
+
+    if (!coordinates.empty())
+      feature_collection["bbox"] = get_bbox(coordinates, lon_precision, lat_precision);
+    feature_collection["features"] = std::move(features);
+    return feature_collection;
+  }
+  catch (...)
+  {
+    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+  }
+}
+
 void add_position_features(PointFeatures &point_features,
                            const TS::TimeSeriesPtr &ts_data,
                            const TS::TimeSeriesPtr &ts_lon,
@@ -1281,6 +1352,13 @@ Json::Value formatOutputData(const TS::OutputData& outputData,
       }
       TS::OutputData od;
       od.emplace_back("_obs_", tsd);
+      // Flashes: every row at its own position and time
+      if (levels.empty())
+      {
+        if (auto lonlat_columns = UtilityFunctions::moving_point_columns(od, query_parameters))
+          return format_output_data_moving_points(
+              od, emd, *lonlat_columns, query_parameters, custom_dim_refs);
+      }
       // Zero or one levels
       if (levels.size() <= 1)
         return format_output_data_one_point(od, emd, query_parameters, custom_dim_refs, language);

@@ -617,6 +617,43 @@ TS::TimeSeriesGroupPtr as_timeseries_group(const TS::TimeSeriesData& tsdata)
   return nullptr;
 }
 
+std::optional<std::pair<std::size_t, std::size_t>> moving_point_columns(
+    const TS::OutputData& outputData, const std::vector<Spine::Parameter>& query_parameters)
+{
+  if (outputData.size() != 1)
+    return {};
+
+  const auto& outdata = outputData.front().second;
+  std::optional<std::size_t> lon_index;
+  std::optional<std::size_t> lat_index;
+  for (std::size_t i = 0; i < outdata.size(); i++)
+  {
+    if (!std::get_if<TS::TimeSeriesPtr>(&outdata[i]) || i >= query_parameters.size())
+      return {};
+    const auto name = boost::algorithm::to_lower_copy(query_parameters[i].name());
+    if (name == "longitude" && !lon_index)
+      lon_index = i;
+    else if (name == "latitude" && !lat_index)
+      lat_index = i;
+  }
+  if (!lon_index || !lat_index)
+    return {};
+
+  const auto& lons = *std::get<TS::TimeSeriesPtr>(outdata[*lon_index]);
+  const auto& lats = *std::get<TS::TimeSeriesPtr>(outdata[*lat_index]);
+  for (const auto& column : outdata)
+    if (std::get<TS::TimeSeriesPtr>(column)->size() != lons.size())
+      return {};
+
+  for (std::size_t k = 1; k < lons.size(); k++)
+  {
+    if (lons[k].value != lons[0].value || lats[k].value != lats[0].value ||
+        lons[k].time == lons[k - 1].time)
+      return std::make_pair(*lon_index, *lat_index);
+  }
+  return {};
+}
+
 }  // namespace UtilityFunctions
 }  // namespace EDR
 }  // namespace Plugin

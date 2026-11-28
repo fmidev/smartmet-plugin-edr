@@ -8,6 +8,7 @@
 
 #include "Json.h"
 #include <spine/Location.h>
+#include <spine/Parameter.h>
 #include <timeseries/TimeSeries.h>
 #include <timeseries/TimeSeriesGenerator.h>
 #include <timeseries/TimeSeriesInclude.h>
@@ -15,6 +16,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Fmi
@@ -79,6 +81,11 @@ std::optional<double> parse_parameter_level(const std::string& name, const std::
 // a plain time series even when the other columns of the same query are per coordinate groups.
 // Such a column is handled as a group having data for the first coordinate only.
 TS::TimeSeriesGroupPtr as_timeseries_group(const TS::TimeSeriesData& tsdata);
+
+// The longitude and latitude columns of a single time series result whose rows are at different
+// positions or at the same time (flashes), which cannot be one series at one point
+std::optional<std::pair<std::size_t, std::size_t>> moving_point_columns(
+    const TS::OutputData& outputData, const std::vector<Spine::Parameter>& query_parameters);
 
 }  // namespace UtilityFunctions
 }  // namespace EDR
