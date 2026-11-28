@@ -750,6 +750,70 @@ std::vector<TS::TimeSeriesGroupPtr> parameter_groups(
   }
   return tsg_vector;
 }
+
+// The observation engine selects flashes by a bounding box or a radius only. For an area
+// request the flashes are fetched by the bounding box of the area and filtered afterwards.
+void set_flash_area_bbox(Engine::Observation::Settings& settings)
+{
+  if (settings.wktArea.empty() || !settings.boundingBox.empty())
+    return;
+
+  std::unique_ptr<OGRGeometry> area(Fmi::OGR::createFromWkt(settings.wktArea));
+  OGREnvelope envelope;
+  area->getEnvelope(&envelope);
+  settings.boundingBox["minx"] = envelope.MinX;
+  settings.boundingBox["miny"] = envelope.MinY;
+  settings.boundingBox["maxx"] = envelope.MaxX;
+  settings.boundingBox["maxy"] = envelope.MaxY;
+}
+
+// Remove the flashes outside the requested area, flashes on the boundary are kept
+void filter_flashes_by_area(TS::TimeSeriesVector& result,
+                            const Engine::Observation::Settings& settings)
+{
+  if (settings.wktArea.empty() || result.empty())
+    return;
+
+  std::optional<std::size_t> lon_index;
+  std::optional<std::size_t> lat_index;
+  for (std::size_t i = 0; i < settings.parameters.size() && i < result.size(); i++)
+  {
+    const auto& name = settings.parameters[i].name();
+    if (name == LONGITUDE_PARAM && !lon_index)
+      lon_index = i;
+    else if (name == LATITUDE_PARAM && !lat_index)
+      lat_index = i;
+  }
+  if (!lon_index || !lat_index)
+    throw Fmi::Exception(BCP, "Flash coordinates are needed to select flashes inside an area");
+
+  const auto nrows = result[*lon_index].size();
+  for (const auto& ts : result)
+    if (ts.size() != nrows)
+      throw Fmi::Exception(BCP, "Flash data columns are of different lengths");
+
+  std::unique_ptr<OGRGeometry> area(Fmi::OGR::createFromWkt(settings.wktArea));
+
+  std::vector<bool> keep(nrows, false);
+  for (std::size_t k = 0; k < nrows; k++)
+  {
+    const auto* lon = std::get_if<double>(&result[*lon_index][k].value);
+    const auto* lat = std::get_if<double>(&result[*lat_index][k].value);
+    if (lon && lat)
+    {
+      OGRPoint point(*lon, *lat);
+      keep[k] = area->Intersects(&point);
+    }
+  }
+
+  for (auto& ts : result)
+  {
+    std::size_t k = 0;
+    ts.erase(
+        std::remove_if(ts.begin(), ts.end(), [&](const TS::TimedValue&) { return !keep[k++]; }),
+        ts.end());
+  }
+}
 }  // namespace
 
 void ObsEngineQuery::fetchObsEngineValuesForPlaces(const State& state,
@@ -761,11 +825,19 @@ void ObsEngineQuery::fetchObsEngineValuesForPlaces(const State& state,
 {
   try
   {
+    const bool flash_area =
+        (UtilityFunctions::is_flash_producer(producer) && !settings.wktArea.empty());
+    if (flash_area)
+      set_flash_area_bbox(settings);
+
     TS::TimeSeriesVectorPtr observation_result =
         fetch_observations(*itsPlugin.itsEngines.obsEngine, settings, query);
 #ifdef MYDEBUG
     std::cout << "observation_result for places: " << *observation_result << std::endl;
 #endif
+    if (flash_area)
+      filter_flashes_by_area(*observation_result, settings);
+
     if (observation_result->empty())
       return;
 
@@ -822,8 +894,8 @@ void ObsEngineQuery::fetchObsEngineValuesForPlaces(const State& state,
         if (loc->timezone != prev_timezone)
         {
           prev_timezone = loc->timezone;
-          prev_tz = itsPlugin.itsEngines.geoEngine->getTimeZones().time_zone_from_string(
-              loc->timezone);
+          prev_tz =
+              itsPlugin.itsEngines.geoEngine->getTimeZones().time_zone_from_string(loc->timezone);
           if (!query.toptions.all())
             prev_tlist = itsPlugin.itsTimeSeriesCache->generate(
                 query.toptions, prev_tz, itsPlugin.itsConfig.requestLimits().maxtimes);
