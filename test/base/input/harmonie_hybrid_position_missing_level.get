@@ -1,0 +1,1 @@
+GET /edr/collections/harmonie_hybrid/position?coords=POINT(25.5+60.5)&datetime=2017-05-12T01:00:00Z&parameter-name=Temperature&z=65,50,63 HTTP/1.0

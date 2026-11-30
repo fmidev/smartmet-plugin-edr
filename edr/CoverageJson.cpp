@@ -30,6 +30,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -3725,6 +3726,17 @@ Json::Value grid_vertical_profile_ranges(
   return ranges;
 }
 
+// The number of timesteps of a querydata vertical profile. The rows are in level order, each
+// level having all the timesteps, but there are rows only for the requested levels found in the
+// data, so the timesteps can not be counted from the number of requested levels
+std::size_t querydata_profile_timesteps(const TS::TimeSeries &ts_lon)
+{
+  std::set<Fmi::DateTime> times;
+  for (const auto &tv : ts_lon)
+    times.insert(tv.time.utc_time());
+  return times.size();
+}
+
 Json::Value format_output_data_vertical_profile(
     const TS::OutputData &outputData,
     const EDRMetaData &emd,
@@ -3804,10 +3816,10 @@ Json::Value format_output_data_vertical_profile(
     step.tI = step.timeIter;
     size_t timeSteps = 0;
 
-    if (useDataLevels)
+    if (useDataLevels || isGridProducer)
       timeSteps = ts_lon->size();
     else
-      timeSteps = (isGridProducer ? ts_lon->size() : (ts_lon->size() / levels.size()));
+      timeSteps = querydata_profile_timesteps(*ts_lon);
 
     // Querydata rows are in data level order, grid producers return the levels in the order
     // vertical_profile_levels() lists them

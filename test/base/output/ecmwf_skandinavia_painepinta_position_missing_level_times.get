@@ -1,0 +1,339 @@
+{
+	"coverages" : 
+	[
+		{
+			"type" : "Coverage",
+			"domain" : 
+			{
+				"type" : "Domain",
+				"axes" : 
+				{
+					"t" : 
+					{
+						"values" : 
+						[
+							"2008-09-09T12:00:00Z"
+						]
+					},
+					"x" : 
+					{
+						"values" : 
+						[
+							25.00000
+						]
+					},
+					"y" : 
+					{
+						"values" : 
+						[
+							60.00000
+						]
+					},
+					"z" : 
+					{
+						"values" : 
+						[
+							850,
+							500
+						]
+					}
+				}
+			},
+			"ranges" : 
+			{
+				"geopheight" : 
+				{
+					"axisNames" : 
+					[
+						"z"
+					],
+					"dataType" : "float",
+					"shape" : 
+					[
+						2
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						1462,
+						5674
+					]
+				},
+				"temperature" : 
+				{
+					"axisNames" : 
+					[
+						"z"
+					],
+					"dataType" : "float",
+					"shape" : 
+					[
+						2
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						3.9,
+						-13.1
+					]
+				}
+			}
+		},
+		{
+			"type" : "Coverage",
+			"domain" : 
+			{
+				"type" : "Domain",
+				"axes" : 
+				{
+					"t" : 
+					{
+						"values" : 
+						[
+							"2008-09-09T15:00:00Z"
+						]
+					},
+					"x" : 
+					{
+						"values" : 
+						[
+							25.00000
+						]
+					},
+					"y" : 
+					{
+						"values" : 
+						[
+							60.00000
+						]
+					},
+					"z" : 
+					{
+						"values" : 
+						[
+							850,
+							500
+						]
+					}
+				}
+			},
+			"ranges" : 
+			{
+				"geopheight" : 
+				{
+					"axisNames" : 
+					[
+						"z"
+					],
+					"dataType" : "float",
+					"shape" : 
+					[
+						2
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						1468,
+						5671
+					]
+				},
+				"temperature" : 
+				{
+					"axisNames" : 
+					[
+						"z"
+					],
+					"dataType" : "float",
+					"shape" : 
+					[
+						2
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						2.9,
+						-13.4
+					]
+				}
+			}
+		},
+		{
+			"type" : "Coverage",
+			"domain" : 
+			{
+				"type" : "Domain",
+				"axes" : 
+				{
+					"t" : 
+					{
+						"values" : 
+						[
+							"2008-09-09T18:00:00Z"
+						]
+					},
+					"x" : 
+					{
+						"values" : 
+						[
+							25.00000
+						]
+					},
+					"y" : 
+					{
+						"values" : 
+						[
+							60.00000
+						]
+					},
+					"z" : 
+					{
+						"values" : 
+						[
+							850,
+							500
+						]
+					}
+				}
+			},
+			"ranges" : 
+			{
+				"geopheight" : 
+				{
+					"axisNames" : 
+					[
+						"z"
+					],
+					"dataType" : "float",
+					"shape" : 
+					[
+						2
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						1473,
+						5668
+					]
+				},
+				"temperature" : 
+				{
+					"axisNames" : 
+					[
+						"z"
+					],
+					"dataType" : "float",
+					"shape" : 
+					[
+						2
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						2.5,
+						-13.7
+					]
+				}
+			}
+		}
+	],
+	"domainType" : "VerticalProfile",
+	"referencing" : 
+	[
+		{
+			"coordinates" : 
+			[
+				"x",
+				"y"
+			],
+			"system" : 
+			{
+				"id" : "OGC:CRS84",
+				"type" : "GeographicCRS"
+			}
+		},
+		{
+			"coordinates" : 
+			[
+				"z"
+			],
+			"system" : 
+			{
+				"type" : "VerticalCRS",
+				"description" : 
+				{
+					"en" : "Pressure level in hPa"
+				}
+			}
+		},
+		{
+			"coordinates" : 
+			[
+				"t"
+			],
+			"system" : 
+			{
+				"calendar" : "Gregorian",
+				"type" : "TemporalRS"
+			}
+		}
+	],
+	"type" : "CoverageCollection",
+	"parameters" : 
+	{
+		"geopheight" : 
+		{
+			"id" : "GeopHeight",
+			"type" : "Parameter",
+			"description" : 
+			{
+				"fi" : "Z-korkeus"
+			},
+			"label" : 
+			{
+				"fi" : "GeopHeight"
+			},
+			"observedProperty" : 
+			{
+				"id" : "GeopHeight",
+				"label" : 
+				{
+					"fi" : "GeopHeight"
+				}
+			}
+		},
+		"temperature" : 
+		{
+			"id" : "Temperature",
+			"type" : "Parameter",
+			"description" : 
+			{
+				"fi" : "Ilman lämpötila"
+			},
+			"label" : 
+			{
+				"fi" : "Temperature"
+			},
+			"observedProperty" : 
+			{
+				"id" : "Temperature",
+				"label" : 
+				{
+					"fi" : "Temperature"
+				}
+			},
+			"unit" : 
+			{
+				"id" : "http://codes.wmo.int/common/unit/_degC",
+				"label" : 
+				{
+					"fi" : "Celsius"
+				},
+				"symbol" : 
+				{
+					"type" : "https://qudt.org/vocab/unit/DEG_C",
+					"value" : "°C"
+				}
+			}
+		}
+	}
+}
