@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.11.27
+Version: 26.11.30
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -35,21 +35,21 @@ BuildRequires: zlib-devel
 BuildRequires: libzip-devel
 BuildRequires: jsoncpp-devel >= 1.8.4
 BuildRequires: smartmet-library-spine-devel >= 26.11.26
-BuildRequires: smartmet-library-locus-devel >= 26.10.16
+BuildRequires: smartmet-library-locus-devel >= 26.11.13
 BuildRequires: smartmet-library-macgyver-devel >= 26.11.26
-BuildRequires: smartmet-library-grid-content-devel >= 26.10.20
-BuildRequires: smartmet-library-grid-files-devel >= 26.10.20
-BuildRequires: smartmet-library-newbase-devel >= 26.10.16
-BuildRequires: smartmet-library-gis-devel >= 26.10.16
-BuildRequires: smartmet-library-timeseries-devel >= 26.11.7-2
-BuildRequires: smartmet-engine-avi-devel >= 26.10.16
-BuildRequires: smartmet-engine-geonames-devel >= 26.10.16
+BuildRequires: smartmet-library-grid-content-devel >= 26.11.27
+BuildRequires: smartmet-library-grid-files-devel >= 26.11.25
+BuildRequires: smartmet-library-newbase-devel >= 26.11.18
+BuildRequires: smartmet-library-gis-devel >= 26.11.27
+BuildRequires: smartmet-library-timeseries-devel >= 26.11.13
+BuildRequires: smartmet-engine-avi-devel >= 26.11.27
+BuildRequires: smartmet-engine-geonames-devel >= 26.11.13
 %if %{with observation}
-BuildRequires: smartmet-engine-observation-devel >= 26.11.5
+BuildRequires: smartmet-engine-observation-devel >= 26.11.27
 %endif
-BuildRequires: smartmet-engine-querydata-devel >= 26.11.5
-BuildRequires: smartmet-engine-gis-devel >= 26.10.16
-BuildRequires: smartmet-engine-grid-devel >= 26.10.23
+BuildRequires: smartmet-engine-querydata-devel >= 26.11.27
+BuildRequires: smartmet-engine-gis-devel >= 26.11.13
+BuildRequires: smartmet-engine-grid-devel >= 26.11.25
 # obsengine can be disabled in configuration: not included intentionally
 #%if %{with observation}
 #Requires: smartmet-engine-observation >= 26.11.5
@@ -58,47 +58,47 @@ BuildRequires: smartmet-engine-grid-devel >= 26.10.23
 Conflicts: smartmet-engine-observation < 26.11.10
 Requires: %{smartmet_fmt}
 Requires: jsoncpp
-Requires: smartmet-library-gis >= 26.10.17
-Requires: smartmet-library-locus >= 26.10.16
+Requires: smartmet-library-gis >= 26.11.27
+Requires: smartmet-library-locus >= 26.11.13
 Requires: smartmet-library-macgyver >= 26.11.26
-Requires: smartmet-library-newbase >= 26.10.17
+Requires: smartmet-library-newbase >= 26.11.18
 Requires: smartmet-library-spine >= 26.11.26
 Requires: smartmet-swagger-ui
-Requires: smartmet-library-timeseries >= 26.11.7-2
-Requires: smartmet-library-gis >= 26.10.17
-Requires: smartmet-library-grid-content >= 26.10.20
-Requires: smartmet-library-grid-files >= 26.10.20
-Requires: smartmet-engine-avi >= 26.10.17
-Requires: smartmet-engine-geonames >= 26.10.17
-Requires: smartmet-engine-querydata >= 26.11.5
-Requires: smartmet-engine-gis >= 26.10.17
-Requires: smartmet-engine-grid >= 26.10.23
-Requires: smartmet-server >= 26.10.17
+Requires: smartmet-library-timeseries >= 26.11.13
+Requires: smartmet-library-gis >= 26.11.27
+Requires: smartmet-library-grid-content >= 26.11.27
+Requires: smartmet-library-grid-files >= 26.11.25
+Requires: smartmet-engine-avi >= 26.11.27
+Requires: smartmet-engine-geonames >= 26.11.13
+Requires: smartmet-engine-querydata >= 26.11.27
+Requires: smartmet-engine-gis >= 26.11.13
+Requires: smartmet-engine-grid >= 26.11.25
+Requires: smartmet-server >= 26.11.26
 Requires: %{smartmet_boost}-filesystem
 Requires: %{smartmet_boost}-iostreams
 Requires: %{smartmet_boost}-system
 Requires: %{smartmet_boost}-thread
 Requires: libzip
 Provides: %{SPECNAME}
-#TestRequires: smartmet-utils-devel >= 26.9.3
+#TestRequires: smartmet-utils-devel >= 26.11.9
 #TestRequires: smartmet-library-spine >= 26.11.26
 #TestRequires: smartmet-library-spine-plugin-test >= 26.11.26
-#TestRequires: smartmet-library-newbase-devel >= 26.10.16
+#TestRequires: smartmet-library-newbase-devel >= 26.11.18
 #TestRequires: valkey
-#TestRequires: smartmet-test-db >= 26.5.8
+#TestRequires: smartmet-test-db >= 26.10.7
 #TestRequires: smartmet-test-data >= 26.10.30
-#TestRequires: smartmet-library-grid-files-test >= 26.10.27
-#TestRequires: smartmet-library-gis >= 26.10.17
-#TestRequires: smartmet-library-grid-content >= 26.10.27-2
-#TestRequires: smartmet-library-grid-files >= 26.10.20
-#TestRequires: smartmet-engine-avi >= 26.10.17
-#TestRequires: smartmet-engine-geonames >= 26.10.17
-#TestRequires: smartmet-engine-gis >= 26.10.17
-#TestRequires: smartmet-engine-querydata >= 26.11.5
+#TestRequires: smartmet-library-grid-files-test >= 26.11.25
+#TestRequires: smartmet-library-gis >= 26.11.27
+#TestRequires: smartmet-library-grid-content >= 26.11.27
+#TestRequires: smartmet-library-grid-files >= 26.11.25
+#TestRequires: smartmet-engine-avi >= 26.11.27
+#TestRequires: smartmet-engine-geonames >= 26.11.13
+#TestRequires: smartmet-engine-gis >= 26.11.13
+#TestRequires: smartmet-engine-querydata >= 26.11.27
 %if %{with observation}
-#TestRequires: smartmet-engine-observation >= 26.11.20-2
+#TestRequires: smartmet-engine-observation >= 26.11.27
 %endif
-#TestRequires: smartmet-engine-grid >= 26.10.23
+#TestRequires: smartmet-engine-grid >= 26.11.25
 #TestRequires: gdal312-libs
 #TestRequires: libwebp13
 #TestRequires: python3-jsonschema
@@ -126,6 +126,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/plugins/edr.so
 
 %changelog
+* Mon Nov 30 2026 Pertti Kinnia <pertti.kinnia@fmi.fi> 26.11.30-1.fmi
+- Fix CoverageJSON vertical profiles of querydata when some requested level is not in the data (BRAINSTORM-3596)
+
 * Fri Nov 27 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.11.27-1.fmi
 - Add cancelation check in possibly long operations
 
