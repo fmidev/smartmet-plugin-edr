@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.11.30
+Version: 26.12.2
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -34,18 +34,18 @@ BuildRequires: bzip2-devel
 BuildRequires: zlib-devel
 BuildRequires: libzip-devel
 BuildRequires: jsoncpp-devel >= 1.8.4
-BuildRequires: smartmet-library-spine-devel >= 26.11.26
-BuildRequires: smartmet-library-locus-devel >= 26.11.13
-BuildRequires: smartmet-library-macgyver-devel >= 26.11.26
+BuildRequires: smartmet-library-spine-devel >= 26.12.2
+BuildRequires: smartmet-library-locus-devel >= 26.12.2
+BuildRequires: smartmet-library-macgyver-devel >= 26.12.2
 BuildRequires: smartmet-library-grid-content-devel >= 26.11.27
 BuildRequires: smartmet-library-grid-files-devel >= 26.11.25
-BuildRequires: smartmet-library-newbase-devel >= 26.11.18
+BuildRequires: smartmet-library-newbase-devel >= 26.12.2
 BuildRequires: smartmet-library-gis-devel >= 26.11.27
-BuildRequires: smartmet-library-timeseries-devel >= 26.11.13
+BuildRequires: smartmet-library-timeseries-devel >= 26.12.2
 BuildRequires: smartmet-engine-avi-devel >= 26.11.27
 BuildRequires: smartmet-engine-geonames-devel >= 26.11.13
 %if %{with observation}
-BuildRequires: smartmet-engine-observation-devel >= 26.11.27
+BuildRequires: smartmet-engine-observation-devel >= 26.12.2
 %endif
 BuildRequires: smartmet-engine-querydata-devel >= 26.11.27
 BuildRequires: smartmet-engine-gis-devel >= 26.11.13
@@ -59,12 +59,12 @@ Conflicts: smartmet-engine-observation < 26.11.10
 Requires: %{smartmet_fmt}
 Requires: jsoncpp
 Requires: smartmet-library-gis >= 26.11.27
-Requires: smartmet-library-locus >= 26.11.13
-Requires: smartmet-library-macgyver >= 26.11.26
-Requires: smartmet-library-newbase >= 26.11.18
-Requires: smartmet-library-spine >= 26.11.26
+Requires: smartmet-library-locus >= 26.12.2
+Requires: smartmet-library-macgyver >= 26.12.2
+Requires: smartmet-library-newbase >= 26.12.2
+Requires: smartmet-library-spine >= 26.12.2
 Requires: smartmet-swagger-ui
-Requires: smartmet-library-timeseries >= 26.11.13
+Requires: smartmet-library-timeseries >= 26.12.2
 Requires: smartmet-library-gis >= 26.11.27
 Requires: smartmet-library-grid-content >= 26.11.27
 Requires: smartmet-library-grid-files >= 26.11.25
@@ -81,9 +81,9 @@ Requires: %{smartmet_boost}-thread
 Requires: libzip
 Provides: %{SPECNAME}
 #TestRequires: smartmet-utils-devel >= 26.11.9
-#TestRequires: smartmet-library-spine >= 26.11.26
+#TestRequires: smartmet-library-spine >= 26.12.2
 #TestRequires: smartmet-library-spine-plugin-test >= 26.11.26
-#TestRequires: smartmet-library-newbase-devel >= 26.11.18
+#TestRequires: smartmet-library-newbase-devel >= 26.12.2
 #TestRequires: valkey
 #TestRequires: smartmet-test-db >= 26.10.7
 #TestRequires: smartmet-test-data >= 26.10.30
@@ -96,7 +96,7 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-engine-gis >= 26.11.13
 #TestRequires: smartmet-engine-querydata >= 26.11.27
 %if %{with observation}
-#TestRequires: smartmet-engine-observation >= 26.11.27
+#TestRequires: smartmet-engine-observation >= 26.12.2
 %endif
 #TestRequires: smartmet-engine-grid >= 26.11.25
 #TestRequires: gdal312-libs
@@ -126,6 +126,20 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/plugins/edr.so
 
 %changelog
+* Wed Dec 2 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.2-1.fmi
+- Fixed a crash for WKT geometries which are not points, lines or areas
+- Negative integers keep their sign in the JSON output
+- Accepted input: z values with decimals and spaces, AVI radius and corridor widths which
+  are not whole kilometres, MULTIPOINT Z written with a space, the documented radius of a
+  /timeseries bbox and a list of keywords with grouplocations
+- Corridor centre levels are the minimum and maximum of a z list, and trajectory
+  coordinates with Z or M values are converted to the native CRS for the filter
+- Area queries: the other areas are expanded when one area has no data and groupareas=0,
+  duplicate location and time parameters are skipped in observation area queries, a grid
+  detail parameter with an invalid index keeps its column, and grouplocations uses both
+  the singular and the plural location options
+- Documented that z levels missing from a collection are ignored
+
 * Mon Nov 30 2026 Pertti Kinnia <pertti.kinnia@fmi.fi> 26.11.30-1.fmi
 - Fix CoverageJSON vertical profiles of querydata when some requested level is not in the data (BRAINSTORM-3596)
 
