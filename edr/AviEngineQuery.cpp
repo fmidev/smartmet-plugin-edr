@@ -232,7 +232,7 @@ bool AviEngineQuery::isAviProducer(const std::string &producer) const
   {
     auto producer_name = trim_copy(to_lower_copy(producer));
     auto avi_meta_data = itsPlugin.getAviMetaData();
-    return (avi_meta_data.find(producer_name) != avi_meta_data.end());
+    return (avi_meta_data->find(producer_name) != avi_meta_data->end());
   }
   catch (...)
   {
@@ -249,7 +249,8 @@ void AviEngineQuery::processAviEngineQuery(const Config &config,
   try
   {
     const auto producer = trim_copy(to_lower_copy(prod));
-    const auto &edrProducerMetaData = state.getAviMetaData();
+    const auto aviMetaData = state.getAviMetaData();
+    const auto& edrProducerMetaData = *aviMetaData;
     const auto edrMetaData = edrProducerMetaData.find(producer);
     const auto &aviCollection = get_avi_collection(producer, config.getAviCollections());
 
@@ -673,7 +674,8 @@ Json::Value AviEngineQuery::processItemsQuery(const Config &config,
   try
   {
     const auto producer = trim_copy(to_lower_copy(edr_query.collection_id));
-    const auto &edrProducerMetaData = state.getAviMetaData();
+    const auto aviMetaData = state.getAviMetaData();
+    const auto& edrProducerMetaData = *aviMetaData;
     const auto edrMetaData = edrProducerMetaData.find(producer);
     const auto &aviCollection = get_avi_collection(producer, config.getAviCollections());
 

@@ -130,7 +130,7 @@ const Engine::Avi::Engine* State::getAviEngine() const
   }
 }
 
-EDRProducerMetaData State::getAviMetaData() const
+std::shared_ptr<const EDRProducerMetaData> State::getAviMetaData() const
 {
   try
   {

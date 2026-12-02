@@ -79,7 +79,7 @@ class State
 #endif
 #ifndef WITHOUT_AVI
   const Engine::Avi::Engine* getAviEngine() const;
-  EDRProducerMetaData getAviMetaData() const;
+  std::shared_ptr<const EDRProducerMetaData> getAviMetaData() const;
 #endif
   const PluginImpl& getPlugin() const;
 

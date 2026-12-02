@@ -3027,7 +3027,8 @@ std::string EDRQueryParams::parseParameterNames(const State& state,
     noReqParams = parameter_names.empty();
 
 #ifndef WITHOUT_AVI
-    if (parameter_names.empty() && isAviProducer(state.getAviMetaData(), itsEDRQuery.collection_id))
+    if (parameter_names.empty() &&
+        isAviProducer(*state.getAviMetaData(), itsEDRQuery.collection_id))
     {
       req.addParameter("parameter-name", "message");
       return "message";

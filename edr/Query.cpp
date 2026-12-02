@@ -44,9 +44,7 @@ Query::Query(const State& state, const Spine::HTTP::Request& request, Config& co
 
   // AVI producer validator: use the static method from EDRQueryParams
   auto avi_lambda = [&state](const std::string& p) -> bool
-  {
-    return EDRQueryParams::isAviProducer(state.getAviMetaData(), p);
-  };
+  { return EDRQueryParams::isAviProducer(*state.getAviMetaData(), p); };
 
   // EDR: step defaults to 0.0 (coordinates given explicitly), DataTimes mode when no timestep set
   commonInit(state, EDRQueryParams::req, config, 0.0, true, avi_lambda);
