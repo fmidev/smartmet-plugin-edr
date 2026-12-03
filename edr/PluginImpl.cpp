@@ -64,6 +64,7 @@
 #include <chrono>
 #include <cstddef>
 #include <functional>
+#include <future>
 #include <libconfig.h++>
 #include <list>
 #include <optional>
@@ -1197,6 +1198,26 @@ void PluginImpl::init()
     itsTimeSeriesCache.reset(new TS::TimeSeriesGeneratorCache);
     itsTimeSeriesCache->resize(itsConfig.maxTimeSeriesCacheSize());
 
+    // The engines become ready at different times, the grid engine may take minutes. The grid
+    // engine is waited for in a task of its own, and its metadata is read last, so that the
+    // locations and the metadata of the other engines are read meanwhile.
+    std::future<std::shared_ptr<Engine::Grid::Engine>> grid_engine;
+    if (!itsConfig.gridEngineDisabled())
+      grid_engine = std::async(std::launch::async,
+                               [this]()
+                               {
+                                 PhaseTimer grid_timer("Initialization", 0);
+                                 auto engine = itsReactor->getEngine<Engine::Grid::Engine>(
+                                     "grid", nullptr);
+                                 auto geo_engine =
+                                     itsReactor->getEngine<Engine::Geonames::Engine>("Geonames",
+                                                                                     nullptr);
+                                 engine->setDem(geo_engine->dem());
+                                 engine->setLandCover(geo_engine->landCover());
+                                 grid_timer.lap("waiting for the grid engine");
+                                 return engine;
+                               });
+
     /* GeoEngine */
     itsEngines.geoEngine = itsReactor->getEngine<Engine::Geonames::Engine>("Geonames", nullptr);
 
@@ -1211,15 +1232,7 @@ void PluginImpl::init()
 
     /* QEngine */
     itsEngines.qEngine = itsReactor->getEngine<Engine::Querydata::Engine>("Querydata", nullptr);
-
-    /* GridEngine */
-    if (!itsConfig.gridEngineDisabled())
-    {
-      itsEngines.gridEngine = itsReactor->getEngine<Engine::Grid::Engine>("grid", nullptr);
-      itsEngines.gridEngine->setDem(itsEngines.geoEngine->dem());
-      itsEngines.gridEngine->setLandCover(itsEngines.geoEngine->landCover());
-    }
-    timer.lap("waiting for the querydata and grid engines");
+    timer.lap("waiting for the querydata engine");
 
 #ifndef WITHOUT_OBSERVATION
     {
@@ -1250,11 +1263,17 @@ void PluginImpl::init()
     }
 #endif
 
-    // Get locations
+    // Get locations. The grid engine has no locations of its own.
     updateSupportedLocations();
     timer.lap("locations");
-    // Get metadata
-    updateMetaData(true);
+    // Get metadata. The grid engine is used only by the task reading its metadata until the
+    // metadata of all the engines has been read.
+    updateMetaData(true,
+                   [this, &grid_engine]()
+                   {
+                     if (grid_engine.valid())
+                       itsEngines.gridEngine = grid_engine.get();
+                   });
     timer.lap("metadata");
     // Update metadata parameter info from config
     updateParameterInfo();
@@ -1371,13 +1390,15 @@ void PluginImpl::metaDataUpdateLoop()
   }
 }
 
-void PluginImpl::updateMetaData(bool initial_phase)
+void PluginImpl::updateMetaData(bool initial_phase,
+                                const std::function<void()>& wait_for_grid_engine)
 {
   try
   {
     // The periodic updates are logged only if they are slow
-    PhaseTimer timer(initial_phase ? "Initial metadata" : "Metadata update",
-                     initial_phase ? 0 : 5);
+    const std::string context = (initial_phase ? "Initial metadata" : "Metadata update");
+    const double threshold = (initial_phase ? 0 : 5);
+    PhaseTimer timer(context, threshold);
     std::shared_ptr<EngineMetaData> engine_meta_data(std::make_shared<EngineMetaData>());
 
     const auto& producer_licenses = itsConfig.allProducerLicenses();
@@ -1389,20 +1410,127 @@ void PluginImpl::updateMetaData(bool initial_phase)
     const auto& collection_info_container = itsConfig.getCollectionInfo();
     auto observation_period = itsConfig.getObservationPeriod();
 
-    auto qengine_metadata = get_edr_metadata_qd(*itsEngines.qEngine,
-                                                producer_licenses,
-                                                default_language,
-                                                parameter_info,
-                                                collection_info_container,
-                                                data_queries,
-                                                output_formats,
-                                                default_formats,
-                                                itsSupportedLocations);
-    engine_meta_data->addMetaData(SourceEngine::Querydata, qengine_metadata);
-    timer.lap("querydata engine");
-    if (!itsConfig.gridEngineDisabled())
+    // The metadata of the engines is read in parallel during the initialization, the slow
+    // database queries of one engine must not delay the others. The periodic updates read
+    // them one at a time in the update task, which can be cancelled.
+    const auto policy = (initial_phase ? std::launch::async : std::launch::deferred);
+
+    // Each task logs its own duration
+    const auto timed = [&context, threshold](const std::string& phase, auto&& read)
     {
-      auto grid_engine_metadata = get_edr_metadata_grid(*itsEngines.gridEngine,
+      PhaseTimer task_timer(context, threshold);
+      auto ret = read();
+      task_timer.lap(phase);
+      return ret;
+    };
+
+    auto qengine_metadata = std::async(
+        policy,
+        [&]()
+        {
+          return timed("querydata engine",
+                       [&]()
+                       {
+                         return get_edr_metadata_qd(*itsEngines.qEngine,
+                                                    producer_licenses,
+                                                    default_language,
+                                                    parameter_info,
+                                                    collection_info_container,
+                                                    data_queries,
+                                                    output_formats,
+                                                    default_formats,
+                                                    itsSupportedLocations);
+                       });
+        });
+
+#ifndef WITHOUT_OBSERVATION
+    std::future<EDRProducerMetaData> obs_engine_metadata;
+    if (!itsConfig.obsEngineDisabled())
+      obs_engine_metadata = std::async(
+          policy,
+          [&]()
+          {
+            if (initial_phase)
+            {
+              PhaseTimer properties_timer(context, threshold);
+              std::vector<std::string> params;
+              try
+              {
+                itsObservableProperties =
+                    itsEngines.obsEngine->observablePropertyQuery(params, default_language);
+              }
+              catch (...)
+              {
+                // The properties only describe the parameters, the collections work without
+                // them. For example the SpatiaLite drivers have no measurand table.
+                Fmi::Exception::Trace(BCP, "Failed to read the observable properties")
+                    .disableStackTrace()
+                    .printError();
+                itsObservableProperties.reset();
+              }
+              // Some database drivers (e.g. SpatiaLite) do not implement
+              // observablePropertyQuery and return a null pointer instead of an empty vector.
+              if (itsObservableProperties)
+                for (const auto& prop : *itsObservableProperties)
+                  itsObservablePropertiesMap[prop.gmlId] = &prop;
+              properties_timer.lap("observable properties");
+            }
+
+            return timed("observation engine",
+                         [&]()
+                         {
+                           return get_edr_metadata_obs(*itsEngines.obsEngine,
+                                                       producer_licenses,
+                                                       default_language,
+                                                       parameter_info,
+                                                       itsObservablePropertiesMap,
+                                                       collection_info_container,
+                                                       data_queries,
+                                                       output_formats,
+                                                       default_formats,
+                                                       itsSupportedLocations,
+                                                       itsConfig.getProducerParameters(),
+                                                       observation_period);
+                         });
+          });
+#endif
+
+#ifndef WITHOUT_AVI
+    std::future<EDRProducerMetaData> avi_engine_metadata;
+    if (!itsConfig.aviEngineDisabled())
+      avi_engine_metadata = std::async(
+          policy,
+          [&]()
+          {
+            return timed("avi engine",
+                         [&]()
+                         {
+                           return get_edr_metadata_avi(*itsEngines.aviEngine,
+                                                       itsConfig,
+                                                       producer_licenses,
+                                                       default_language,
+                                                       parameter_info,
+                                                       collection_info_container,
+                                                       data_queries,
+                                                       output_formats,
+                                                       default_formats,
+                                                       itsSupportedLocations);
+                         });
+          });
+#endif
+
+    std::future<EDRProducerMetaData> grid_engine_metadata;
+    if (!itsConfig.gridEngineDisabled())
+      grid_engine_metadata = std::async(
+          policy,
+          [&]()
+          {
+            if (wait_for_grid_engine)
+              wait_for_grid_engine();
+            return timed("grid engine",
+                         [&]()
+                         {
+                           return get_edr_metadata_grid(*itsEngines.gridEngine,
                                                         producer_licenses,
                                                         default_language,
                                                         parameter_info,
@@ -1411,73 +1539,20 @@ void PluginImpl::updateMetaData(bool initial_phase)
                                                         output_formats,
                                                         default_formats,
                                                         itsSupportedLocations);
+                         });
+          });
 
-      engine_meta_data->addMetaData(SourceEngine::Grid, grid_engine_metadata);
-      timer.lap("grid engine");
-    }
+    // The order of the engines matters for removeDuplicates()
+    engine_meta_data->addMetaData(SourceEngine::Querydata, qengine_metadata.get());
+    if (grid_engine_metadata.valid())
+      engine_meta_data->addMetaData(SourceEngine::Grid, grid_engine_metadata.get());
 #ifndef WITHOUT_OBSERVATION
-    if (!itsConfig.obsEngineDisabled())
-    {
-      if (initial_phase)
-      {
-        // std::shared_ptr<std::vector<ObservableProperty>>
-        std::map<std::string, const Engine::Observation::ObservableProperty*> properties;
-        std::vector<std::string> params;
-        try
-        {
-          itsObservableProperties =
-              itsEngines.obsEngine->observablePropertyQuery(params, default_language);
-        }
-        catch (...)
-        {
-          // The properties only describe the parameters, the collections work without them.
-          // For example the SpatiaLite drivers have no measurand table.
-          Fmi::Exception::Trace(BCP, "Failed to read the observable properties")
-              .disableStackTrace()
-              .printError();
-          itsObservableProperties.reset();
-        }
-        // Some database drivers (e.g. SpatiaLite) do not implement observablePropertyQuery
-        // and return a null pointer instead of an empty vector.
-        if (itsObservableProperties)
-          for (const auto& prop : *itsObservableProperties)
-            itsObservablePropertiesMap[prop.gmlId] = &prop;
-        timer.lap("observable properties");
-      }
-
-      auto obs_engine_metadata = get_edr_metadata_obs(*itsEngines.obsEngine,
-                                                      producer_licenses,
-                                                      default_language,
-                                                      parameter_info,
-                                                      itsObservablePropertiesMap,
-                                                      collection_info_container,
-                                                      data_queries,
-                                                      output_formats,
-                                                      default_formats,
-                                                      itsSupportedLocations,
-                                                      itsConfig.getProducerParameters(),
-                                                      observation_period);
-
-      engine_meta_data->addMetaData(SourceEngine::Observation, obs_engine_metadata);
-      timer.lap("observation engine");
-    }
+    if (obs_engine_metadata.valid())
+      engine_meta_data->addMetaData(SourceEngine::Observation, obs_engine_metadata.get());
 #endif
 #ifndef WITHOUT_AVI
-    if (!itsConfig.aviEngineDisabled())
-    {
-      auto avi_engine_metadata = get_edr_metadata_avi(*itsEngines.aviEngine,
-                                                      itsConfig,
-                                                      producer_licenses,
-                                                      default_language,
-                                                      parameter_info,
-                                                      collection_info_container,
-                                                      data_queries,
-                                                      output_formats,
-                                                      default_formats,
-                                                      itsSupportedLocations);
-      engine_meta_data->addMetaData(SourceEngine::Avi, avi_engine_metadata);
-      timer.lap("avi engine");
-    }
+    if (avi_engine_metadata.valid())
+      engine_meta_data->addMetaData(SourceEngine::Avi, avi_engine_metadata.get());
 #endif
     engine_meta_data->removeDuplicates(initial_phase);
 
