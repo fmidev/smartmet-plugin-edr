@@ -4,7 +4,7 @@
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
 Version: 26.12.3
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -47,7 +47,7 @@ BuildRequires: smartmet-engine-geonames-devel >= 26.12.3-2
 %if %{with observation}
 BuildRequires: smartmet-engine-observation-devel >= 26.12.3
 %endif
-BuildRequires: smartmet-engine-querydata-devel >= 26.12.3
+BuildRequires: smartmet-engine-querydata-devel >= 26.12.3-2
 BuildRequires: smartmet-engine-gis-devel >= 26.12.3
 BuildRequires: smartmet-engine-grid-devel >= 26.12.3
 # obsengine can be disabled in configuration: not included intentionally
@@ -70,7 +70,7 @@ Requires: smartmet-library-grid-content >= 26.12.3
 Requires: smartmet-library-grid-files >= 26.12.3
 Requires: smartmet-engine-avi >= 26.12.3
 Requires: smartmet-engine-geonames >= 26.12.3-2
-Requires: smartmet-engine-querydata >= 26.12.3
+Requires: smartmet-engine-querydata >= 26.12.3-2
 Requires: smartmet-engine-gis >= 26.12.3
 Requires: smartmet-engine-grid >= 26.12.3
 Requires: smartmet-server >= 26.12.3
@@ -94,7 +94,7 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-engine-avi >= 26.12.3
 #TestRequires: smartmet-engine-geonames >= 26.12.3-2
 #TestRequires: smartmet-engine-gis >= 26.12.3
-#TestRequires: smartmet-engine-querydata >= 26.12.3
+#TestRequires: smartmet-engine-querydata >= 26.12.3-2
 %if %{with observation}
 #TestRequires: smartmet-engine-observation >= 26.12.3
 %endif
@@ -126,6 +126,15 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/plugins/edr.so
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-2.fmi
+- Aggregate only the requested timesteps in observation area queries
+- Check the location limit while a path is expanded
+- Print tz=localtime observation times in the time zone of the station
+- Output the observation blocks also when a forecast block is first
+- Do not send a querydata producer to the grid engine after a grid producer
+- Select flashes inside the requested area polygon and output each as one coverage or feature
+- Rebuilt for the engine-querydata API change
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-1.fmi
 - Reject an unknown time zone name in tz=
 - Repackaged due to the ABI change of the date library in macgyver
