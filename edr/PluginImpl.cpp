@@ -10,6 +10,7 @@
 #include "EDRDefs.h"
 #include "EDRException.h"
 #include "Links.h"
+#include "PhaseTimer.h"
 #include "ProducerCatalog.h"
 #include "Query.h"
 #include "QueryProcessingHub.h"
@@ -1190,6 +1191,8 @@ void PluginImpl::init()
 {
   try
   {
+    PhaseTimer timer("Initialization", 0);
+
     // Time series cache
     itsTimeSeriesCache.reset(new TS::TimeSeriesGeneratorCache);
     itsTimeSeriesCache->resize(itsConfig.maxTimeSeriesCacheSize());
@@ -1199,10 +1202,12 @@ void PluginImpl::init()
 
     /* GisEngine */
     itsEngines.gisEngine = itsReactor->getEngine<Engine::Gis::Engine>("Gis", nullptr);
+    timer.lap("waiting for the geonames and gis engines");
 
     // Read the geometries from PostGIS database
     itsEngines.gisEngine->populateGeometryStorage(itsConfig.getPostGISIdentifiers(),
                                                   itsGeometryStorage);
+    timer.lap("reading the PostGIS geometries");
 
     /* QEngine */
     itsEngines.qEngine = itsReactor->getEngine<Engine::Querydata::Engine>("Querydata", nullptr);
@@ -1214,6 +1219,7 @@ void PluginImpl::init()
       itsEngines.gridEngine->setDem(itsEngines.geoEngine->dem());
       itsEngines.gridEngine->setLandCover(itsEngines.geoEngine->landCover());
     }
+    timer.lap("waiting for the querydata and grid engines");
 
 #ifndef WITHOUT_OBSERVATION
     {
@@ -1231,6 +1237,7 @@ void PluginImpl::init()
       // fetch obsengine station types (producers)
       if (itsEngines.obsEngine != nullptr)
         itsObsEngineStationTypes = itsEngines.obsEngine->getValidStationTypes();
+      timer.lap("waiting for the observation engine");
     }
 #endif
 
@@ -1239,15 +1246,19 @@ void PluginImpl::init()
     {
       /* AviEngine */
       itsEngines.aviEngine = itsReactor->getEngine<Engine::Avi::Engine>("Avi", nullptr);
+      timer.lap("waiting for the avi engine");
     }
 #endif
 
     // Get locations
     updateSupportedLocations();
+    timer.lap("locations");
     // Get metadata
     updateMetaData(true);
+    timer.lap("metadata");
     // Update metadata parameter info from config
     updateParameterInfo();
+    timer.lap("parameter info");
 
     // Generated OpenAPI definitions
     const auto& openapi = itsConfig.openAPISettings();
@@ -1266,6 +1277,7 @@ void PluginImpl::init()
         itsTimeSeriesApis.emplace(url, std::move(publisher));
       }
       publishApiDefinitions();
+      timer.lap("API definitions");
     }
 
     if (Spine::Reactor::isShuttingDown())
@@ -1278,6 +1290,7 @@ void PluginImpl::init()
           new Fmi::AsyncTask("upd-edr-meta", [this]() { metaDataUpdateLoop(); }));
     }
 
+    timer.total();
     itsReady = true;
   }
   catch (...)
@@ -1362,6 +1375,9 @@ void PluginImpl::updateMetaData(bool initial_phase)
 {
   try
   {
+    // The periodic updates are logged only if they are slow
+    PhaseTimer timer(initial_phase ? "Initial metadata" : "Metadata update",
+                     initial_phase ? 0 : 5);
     std::shared_ptr<EngineMetaData> engine_meta_data(std::make_shared<EngineMetaData>());
 
     const auto& producer_licenses = itsConfig.allProducerLicenses();
@@ -1383,6 +1399,7 @@ void PluginImpl::updateMetaData(bool initial_phase)
                                                 default_formats,
                                                 itsSupportedLocations);
     engine_meta_data->addMetaData(SourceEngine::Querydata, qengine_metadata);
+    timer.lap("querydata engine");
     if (!itsConfig.gridEngineDisabled())
     {
       auto grid_engine_metadata = get_edr_metadata_grid(*itsEngines.gridEngine,
@@ -1396,6 +1413,7 @@ void PluginImpl::updateMetaData(bool initial_phase)
                                                         itsSupportedLocations);
 
       engine_meta_data->addMetaData(SourceEngine::Grid, grid_engine_metadata);
+      timer.lap("grid engine");
     }
 #ifndef WITHOUT_OBSERVATION
     if (!itsConfig.obsEngineDisabled())
@@ -1424,6 +1442,7 @@ void PluginImpl::updateMetaData(bool initial_phase)
         if (itsObservableProperties)
           for (const auto& prop : *itsObservableProperties)
             itsObservablePropertiesMap[prop.gmlId] = &prop;
+        timer.lap("observable properties");
       }
 
       auto obs_engine_metadata = get_edr_metadata_obs(*itsEngines.obsEngine,
@@ -1440,6 +1459,7 @@ void PluginImpl::updateMetaData(bool initial_phase)
                                                       observation_period);
 
       engine_meta_data->addMetaData(SourceEngine::Observation, obs_engine_metadata);
+      timer.lap("observation engine");
     }
 #endif
 #ifndef WITHOUT_AVI
@@ -1456,6 +1476,7 @@ void PluginImpl::updateMetaData(bool initial_phase)
                                                       default_formats,
                                                       itsSupportedLocations);
       engine_meta_data->addMetaData(SourceEngine::Avi, avi_engine_metadata);
+      timer.lap("avi engine");
     }
 #endif
     engine_meta_data->removeDuplicates(initial_phase);
@@ -1467,7 +1488,11 @@ void PluginImpl::updateMetaData(bool initial_phase)
     // The API definitions list the collections, parameters and instances. The initial
     // definitions are published by init() once the parameter info is available.
     if (!initial_phase)
+    {
       publishApiDefinitions();
+      timer.lap("API definitions");
+      timer.total();
+    }
   }
   catch (...)
   {
@@ -2249,10 +2274,12 @@ void PluginImpl::updateSupportedLocations()
 {
   try
   {
+    PhaseTimer timer("Locations", 0);
     std::set<std::string> obs_producers;
 #ifndef WITHOUT_OBSERVATION
     if (!itsConfig.obsEngineDisabled())
     {
+      PhaseTimer producer_timer("Locations", 1);
       obs_producers = itsEngines.obsEngine->getValidStationTypes();
       for (const auto& producer : obs_producers)
       {
@@ -2260,7 +2287,9 @@ void PluginImpl::updateSupportedLocations()
         if (!sls.empty())
           itsSupportedLocations[producer] =
               std::make_shared<const SupportedLocations>(std::move(sls));
+        producer_timer.lap("stations of observation producer " + producer);
       }
+      timer.lap("observation stations");
     }
 #endif
 
@@ -2268,6 +2297,7 @@ void PluginImpl::updateSupportedLocations()
     // over the generic keyword-search fallback below for the producers they cover. The
     // metadata update loop refreshes them, see updateQueryDataLocations().
     auto qd_native_location_producers = load_locations_qd(*itsEngines.qEngine, itsSupportedLocations);
+    timer.lap("querydata stations");
 
     // Get locations using keywords
     auto producer_keywords = itsConfig.getProducerKeywords();
@@ -2288,6 +2318,7 @@ void PluginImpl::updateSupportedLocations()
         itsSupportedLocations[producer] =
             std::make_shared<const SupportedLocations>(std::move(sls));
     }
+    timer.lap("keyword locations");
 
     // For avi producers locations/stations are loaded from avidb
 #ifndef WITHOUT_AVI
@@ -2298,6 +2329,7 @@ void PluginImpl::updateSupportedLocations()
                          itsConfig.getAviCollections(),
                          itsSupportedLocations,
                          collection_info_container);
+      timer.lap("avi stations");
     }
 #endif
   }
