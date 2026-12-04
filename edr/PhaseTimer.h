@@ -5,6 +5,9 @@
  * The phases read the databases of the engines, which are much larger in
  * production than in the tests, so their durations are logged to find
  * out which of them slow down the start of the server.
+ *
+ * The durations are logged only if EDR_PHASE_TIMING is defined
+ * (make PHASE_TIMING=1), otherwise the timer does nothing.
  */
 // ======================================================================
 
@@ -23,6 +26,7 @@ namespace Plugin
 {
 namespace EDR
 {
+#ifdef EDR_PHASE_TIMING
 class PhaseTimer
 {
  public:
@@ -62,6 +66,15 @@ class PhaseTimer
   Clock::time_point itsStart = Clock::now();
   Clock::time_point itsLapStart = itsStart;
 };
+#else
+class PhaseTimer
+{
+ public:
+  PhaseTimer(const std::string& /* context */, double /* threshold */) {}
+  void lap(const std::string& /* phase */) {}
+  void total(const std::string& /* phase */ = "") const {}
+};
+#endif
 
 }  // namespace EDR
 }  // namespace Plugin

@@ -72,6 +72,8 @@ Defined in `EDRQuery.h` as `EDRQueryType`: Position, Radius, Area, Cube, Traject
 
 `WITHOUT_OBSERVATION` and `WITHOUT_AVI` preprocessor guards allow building without observation or aviation engine dependencies. `WITHOUT_OBSERVATION` is controlled by RPM spec `%bcond_without observation`; `WITHOUT_AVI` has no spec switch.
 
+`EDR_PHASE_TIMING` (`make PHASE_TIMING=1`, after `make clean`) makes `PhaseTimer` (`PhaseTimer.h`) log the durations of the initialization and metadata update phases as `[EDR] [INFO]` lines; without it the timer does nothing.
+
 ### JSON handling
 
 The plugin uses a custom `Json.h` wrapper (aliasing `Json::Value` etc.) rather than importing jsoncpp headers directly.

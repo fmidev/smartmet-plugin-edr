@@ -12,6 +12,12 @@ CFLAGS += -Wno-maybe-uninitialized -Wno-pedantic
 
 DEFINES = -DUNIX -D_REENTRANT
 
+# Log the durations of the initialization and metadata update phases (make PHASE_TIMING=1).
+# The objects are not rebuilt when this changes, run make clean first.
+ifeq ($(PHASE_TIMING),1)
+  DEFINES += -DEDR_PHASE_TIMING
+endif
+
 INCLUDES += \
 	-isystem $(includedir)/soci \
 	-isystem $(includedir)/oracle/11.2/client64
