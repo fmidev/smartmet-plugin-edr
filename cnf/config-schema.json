@@ -156,7 +156,8 @@
       "settings": {
         "name": {
           "type": "string",
-          "doc": "Collection name and message type, unique."
+          "mandatory": true,
+          "doc": "Collection name and message type (lower-cased), unique; an empty or missing name stops the plugin."
         },
         "countries": {
           "type": "array",
@@ -770,8 +771,15 @@
         "settings": {
           "querydata_engine": {
             "type": "array",
+            "doc": "Querydata producers shown as collections, in lower case (compared with the lower-cased producer names); \"*\" shows all.",
             "items": {
-              "type": "string"
+              "type": "string",
+              "refersTo": {
+                "module": "engines.querydata",
+                "names": "producers",
+                "ignoreCase": true,
+                "allow": ["*"]
+              }
             }
           },
           "grid_engine": {
