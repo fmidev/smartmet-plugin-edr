@@ -1,0 +1,1 @@
+GET /timeseries?starttime=200808051200&timesteps=1&area=Uusimaa&param=name,time,mean_a(Temperature)&producer=kap&format=ascii HTTP/1.0

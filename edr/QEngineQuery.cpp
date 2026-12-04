@@ -10,6 +10,7 @@
 #include "QueryLevelDataCache.h"
 #include "State.h"
 #include "UtilityFunctions.h"
+#include <algorithm>
 #include <boost/algorithm/string.hpp>
 #include <engines/geonames/Engine.h>
 #include <engines/geonames/WktGeometry.h>
@@ -1452,6 +1453,34 @@ void QEngineQuery::stationsQuery(const CommonQuery& theQuery,
   }
 }
 
+// ----------------------------------------------------------------------
+/*!
+ * \brief The actual producer for a producer name or an alias, empty if there is none
+ *
+ * If several producers share the alias, the first one in the configured order is chosen.
+ */
+// ----------------------------------------------------------------------
+
+namespace
+{
+Engine::Querydata::Producer actual_producer(const Engine::Querydata::Engine& qengine,
+                                            const std::string& name)
+{
+  const auto producers = qengine.producers();
+
+  if (std::find(producers.begin(), producers.end(), name) != producers.end())
+    return name;
+
+  for (const auto& producer : producers)
+  {
+    const auto aliases = qengine.getProducerConfig(producer).aliases;
+    if (aliases.find(name) != aliases.end())
+      return producer;
+  }
+  return {};
+}
+}  // namespace
+
 Engine::Querydata::Producer QEngineQuery::selectProducer(const Spine::Location& location,
                                                          const CommonQuery& query,
                                                          const AreaProducers& areaproducers) const
@@ -1490,9 +1519,13 @@ Engine::Querydata::Producer QEngineQuery::selectProducer(const Spine::Location& 
          location.type == Spine::Location::Path ||
          location.type == Spine::Location::BoundingBox))
     {
+      // The requested name may be an alias, the caller needs the actual producer
       for (const auto& areaproducer : areaproducers)
-        if (itsPlugin.itsEngines.qEngine->hasProducer(areaproducer))
-          return areaproducer;
+      {
+        auto actual = actual_producer(*itsPlugin.itsEngines.qEngine, areaproducer);
+        if (!actual.empty())
+          return actual;
+      }
     }
 
     return producer;
