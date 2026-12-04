@@ -1564,8 +1564,10 @@ void PluginImpl::updateMetaData(bool initial_phase,
     // definitions are published by init() once the parameter info is available.
     if (!initial_phase)
     {
+      // The engines were timed by their own tasks
+      PhaseTimer api_timer(context, threshold);
       publishApiDefinitions();
-      timer.lap("API definitions");
+      api_timer.lap("API definitions");
       timer.total();
     }
   }
