@@ -4,7 +4,7 @@
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
 Version: 26.12.4
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -37,7 +37,7 @@ BuildRequires: jsoncpp-devel >= 1.8.4
 BuildRequires: smartmet-library-spine-devel >= 26.12.3
 BuildRequires: smartmet-library-locus-devel >= 26.12.3
 BuildRequires: smartmet-library-macgyver-devel >= 26.12.3
-BuildRequires: smartmet-library-grid-content-devel >= 26.12.4
+BuildRequires: smartmet-library-grid-content-devel >= 26.12.4-3
 BuildRequires: smartmet-library-grid-files-devel >= 26.12.4
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
 BuildRequires: smartmet-library-gis-devel >= 26.12.3
@@ -49,7 +49,7 @@ BuildRequires: smartmet-engine-observation-devel >= 26.12.3
 %endif
 BuildRequires: smartmet-engine-querydata-devel >= 26.12.3-2
 BuildRequires: smartmet-engine-gis-devel >= 26.12.3
-BuildRequires: smartmet-engine-grid-devel >= 26.12.3
+BuildRequires: smartmet-engine-grid-devel >= 26.12.4-2
 # obsengine can be disabled in configuration: not included intentionally
 #%if %{with observation}
 #Requires: smartmet-engine-observation >= 26.11.5
@@ -66,13 +66,13 @@ Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
 Requires: smartmet-library-timeseries >= 26.12.3
 Requires: smartmet-library-gis >= 26.12.3
-Requires: smartmet-library-grid-content >= 26.12.4
+Requires: smartmet-library-grid-content >= 26.12.4-3
 Requires: smartmet-library-grid-files >= 26.12.4
 Requires: smartmet-engine-avi >= 26.12.3
 Requires: smartmet-engine-geonames >= 26.12.3-2
 Requires: smartmet-engine-querydata >= 26.12.3-2
 Requires: smartmet-engine-gis >= 26.12.3
-Requires: smartmet-engine-grid >= 26.12.3
+Requires: smartmet-engine-grid >= 26.12.4-2
 Requires: smartmet-server >= 26.12.3
 Requires: %{smartmet_boost}-filesystem
 Requires: %{smartmet_boost}-iostreams
@@ -89,7 +89,7 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-test-data >= 26.10.30
 #TestRequires: smartmet-library-grid-files-test >= 26.11.25
 #TestRequires: smartmet-library-gis >= 26.12.3
-#TestRequires: smartmet-library-grid-content >= 26.12.4
+#TestRequires: smartmet-library-grid-content >= 26.12.4-3
 #TestRequires: smartmet-library-grid-files >= 26.12.4
 #TestRequires: smartmet-engine-avi >= 26.12.3
 #TestRequires: smartmet-engine-geonames >= 26.12.3-2
@@ -98,7 +98,7 @@ Provides: %{SPECNAME}
 %if %{with observation}
 #TestRequires: smartmet-engine-observation >= 26.12.3
 %endif
-#TestRequires: smartmet-engine-grid >= 26.12.3
+#TestRequires: smartmet-engine-grid >= 26.12.4-2
 #TestRequires: gdal312-libs
 #TestRequires: libwebp13
 #TestRequires: python3-jsonschema
@@ -126,6 +126,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/plugins/edr.so
 
 %changelog
+* Fri Dec 4 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-2.fmi
+- Rebuilt for the grid-content and grid engine ABI changes
+
 * Fri Dec 4 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-1.fmi
 - Repackaged due to grid-files and grid-content ABI changes
 
