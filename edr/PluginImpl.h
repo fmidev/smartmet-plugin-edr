@@ -20,6 +20,7 @@
 #include <macgyver/DateTime.h>
 #include <spine/Table.h>
 #include <timeseries/TimeSeriesInclude.h>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -124,7 +125,9 @@ class PluginImpl
                        const Spine::HTTP::Request& req,
                        Spine::HTTP::Response& response);
   void metaDataUpdateLoop();
-  void updateMetaData(bool initial_phase);
+  // wait_for_grid_engine, if given, is called before the grid engine is used
+  void updateMetaData(bool initial_phase,
+                      const std::function<void()>& wait_for_grid_engine = {});
   void updateSupportedLocations();
   void updateQueryDataLocations();
   void updateParameterInfo();

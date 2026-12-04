@@ -1,6 +1,7 @@
 #include "EDRMetaData.h"
 #include "AviMetaData.h"
 #include "Json.h"
+#include "PhaseTimer.h"
 #include "ProducerParameters.h"
 #include "VerticalReference.h"
 #ifndef WITHOUT_AVI
@@ -1073,6 +1074,7 @@ std::list<AviMetaData> getAviEngineMetadata(const Engine::Avi::Engine &aviEngine
   try
   {
     std::list<AviMetaData> aviMetaData;
+    PhaseTimer timer("Avi stations", 1);
 
     for (auto const &aviCollection : aviCollections)
     {
@@ -1118,6 +1120,7 @@ std::list<AviMetaData> getAviEngineMetadata(const Engine::Avi::Engine &aviEngine
 
       if (!amd.getStations().empty())
         aviMetaData.push_back(amd);
+      timer.lap("collection " + aviCollection.getName());
     }
 
     return aviMetaData;
@@ -1698,7 +1701,9 @@ EDRProducerMetaData get_edr_metadata_grid(const Engine::Grid::Engine &gEngine,
     std::map<std::string, SupportedLocationsPtr> producer_locations;
     std::map<int, CRSInfoPtr> native_crss;  // by geometry id
 
+    PhaseTimer timer("Grid metadata", 1);
     auto grid_meta_data = gEngine.getEngineMetadata("");
+    timer.lap(fmt::format("reading the metadata of {} collections", grid_meta_data.size()));
 
     std::map<std::string, Fmi::DateTime> latest_update_times;
     // Iterate Grid metadata and add items into collection
@@ -1806,6 +1811,7 @@ EDRProducerMetaData get_edr_metadata_grid(const Engine::Grid::Engine &gEngine,
       update_latest_update_time(latest_update_times, producerId, origin_time);
     }
     set_latest_update_times(epmd, latest_update_times);
+    timer.lap("processing the metadata");
 
     return epmd;
   }
@@ -1831,6 +1837,7 @@ std::map<std::string, Engine::Observation::MetaData> read_observation_metadata(
   add_sql_data_filter(req, "significance", dataFilter);
   */
 
+  PhaseTimer timer("Observation metadata", 1);
   for (const auto& prod : producers)
   {
     if (!cic.isVisibleCollection(SourceEngine::Observation, prod))
@@ -1847,6 +1854,7 @@ std::map<std::string, Engine::Observation::MetaData> read_observation_metadata(
           .disableStackTrace()
           .printError();
     }
+    timer.lap("producer " + prod);
   }
   return observation_meta_data;
 }
@@ -2075,7 +2083,9 @@ EDRProducerMetaData get_edr_metadata_avi(const Engine::Avi::Engine &aviEngine,
 
       const AviCollection &avi_collection = get_avi_collection(producer, aviCollections);
 
+      PhaseTimer timer("Avi metadata", 1);
       getAviTemporalExtent(aviEngine, config, producer, avi_collection, edrMetaData);
+      timer.lap("temporal extent of collection " + producer);
 
       for (const auto &p : amd.getParameters())
       {
