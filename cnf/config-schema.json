@@ -1,0 +1,875 @@
+{
+  "schema": "smartmet-config-schema/1",
+  "module": "plugins.edr",
+  "package": "smartmet-plugin-edr",
+  "format": "libconfig",
+  "doc": "EDR plugin: OGC API - EDR collections from querydata, grid, observation and AVI data, and optional timeseries-style requests.",
+  "defs": {
+    "stringArray": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "openapi": {
+      "type": "group",
+      "doc": "OpenAPI definitions and their documentation pages (spine OpenAPI settings).",
+      "settings": {
+        "enabled": {
+          "type": "bool",
+          "default": true
+        },
+        "ui": {
+          "type": "bool",
+          "default": true,
+          "doc": "Serve the documentation page .../api/docs."
+        },
+        "expand_collections": {
+          "type": "bool",
+          "default": true,
+          "doc": "Per-collection paths with exact enumerations."
+        },
+        "max_enum": {
+          "type": "int",
+          "default": 1000,
+          "min": 0,
+          "rangeLevel": "error",
+          "doc": "Larger value sets are not enumerated."
+        },
+        "swagger_ui_dir": {
+          "type": "string",
+          "default": "/usr/share/smartmet/swagger-ui",
+          "doc": "Directory of the Swagger UI files."
+        },
+        "map_tiles": {
+          "type": "string",
+          "default": "",
+          "doc": "Web Mercator tile URL template ({z}/{x}/{y}) of the location maps: a path or an http(s) URL. Empty for no background."
+        },
+        "map_tile_size": {
+          "type": "int",
+          "default": 256,
+          "min": 64,
+          "max": 4096,
+          "rangeLevel": "error"
+        },
+        "map_attribution": {
+          "type": "string",
+          "default": ""
+        },
+        "contact": {
+          "type": "group",
+          "doc": "OpenAPI contact object.",
+          "settings": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            }
+          }
+        },
+        "license": {
+          "type": "group",
+          "doc": "OpenAPI license object.",
+          "settings": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "byProducer": {
+      "type": "group",
+      "doc": "Values by producer (collection) name.",
+      "map": {
+        "node": {
+          "$ref": "stringArray"
+        }
+      }
+    },
+    "precision": {
+      "type": "group",
+      "doc": "Precisions (decimals) by parameter name; invalid values are reported and skipped.",
+      "settings": {
+        "default": {
+          "type": "int",
+          "default": 0,
+          "doc": "Precision of parameters not listed."
+        },
+        "timeseries": {
+          "type": "group",
+          "doc": "Overrides for timeseries-style requests; 'default' is the default for them.",
+          "map": {
+            "node": {
+              "type": "int"
+            }
+          }
+        }
+      },
+      "map": {
+        "node": {
+          "type": "int"
+        }
+      }
+    },
+    "license": {
+      "type": "group",
+      "doc": "License link fields (href, hreflang, rel, type, title...).",
+      "map": {
+        "node": {
+          "type": "string"
+        }
+      }
+    },
+    "collectionInfo": {
+      "type": "list",
+      "items": {
+        "type": "group",
+        "settings": {
+          "id": {
+            "type": "string",
+            "doc": "Collection (producer) name."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "keywords": {
+            "$ref": "stringArray"
+          }
+        }
+      }
+    },
+    "aviCollection": {
+      "type": "group",
+      "doc": "One AVI collection; needs countries, bbox or icaos.",
+      "settings": {
+        "name": {
+          "type": "string",
+          "mandatory": true,
+          "doc": "Collection name and message type (lower-cased), unique; an empty or missing name stops the plugin."
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "doc": "Country codes."
+        },
+        "bbox": {
+          "type": "group",
+          "doc": "Bounding box; all four members are required.",
+          "settings": {
+            "xmin": {
+              "type": "oneOf",
+              "options": [
+                {
+                  "type": "int"
+                },
+                {
+                  "type": "float"
+                }
+              ]
+            },
+            "ymin": {
+              "type": "oneOf",
+              "options": [
+                {
+                  "type": "int"
+                },
+                {
+                  "type": "float"
+                }
+              ]
+            },
+            "xmax": {
+              "type": "oneOf",
+              "options": [
+                {
+                  "type": "int"
+                },
+                {
+                  "type": "float"
+                }
+              ]
+            },
+            "ymax": {
+              "type": "oneOf",
+              "options": [
+                {
+                  "type": "int"
+                },
+                {
+                  "type": "float"
+                }
+              ]
+            }
+          }
+        },
+        "icaos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "includeicaofilters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "doc": "ICAO code prefixes to include."
+        },
+        "excludeicaofilters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "doc": "ICAO code prefixes to exclude."
+        }
+      }
+    },
+    "postgisTable": {
+      "type": "group",
+      "settings": {
+        "name": {
+          "type": "string",
+          "doc": "Source name."
+        },
+        "server": {
+          "type": "string",
+          "doc": "PostGIS server (pgname)."
+        },
+        "schema": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        }
+      }
+    },
+    "parameterInfo": {
+      "type": "group",
+      "doc": "Metadata of one parameter; the name is compared case-insensitively.",
+      "settings": {
+        "description": {
+          "type": "group",
+          "doc": "Descriptions by language code; values must be nonempty.",
+          "map": {
+            "node": {
+              "type": "string"
+            }
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "observed_property": {
+          "type": "group",
+          "settings": {
+            "label": {
+              "type": "group",
+              "doc": "Labels by language code; the label above is the default English label.",
+              "map": {
+                "node": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "unit": {
+          "type": "group",
+          "doc": "Required: unit.label and unit.symbol.value.",
+          "settings": {
+            "label": {
+              "type": "group",
+              "doc": "Values by language code.",
+              "map": {
+                "node": {
+                  "type": "string"
+                }
+              }
+            },
+            "id": {
+              "type": "string"
+            },
+            "symbol": {
+              "type": "group",
+              "settings": {
+                "value": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "standard_name": {
+          "type": "string",
+          "doc": "MetOcean standard name; requires level and measurement_type."
+        },
+        "level": {
+          "type": "float"
+        },
+        "measurement_type": {
+          "type": "group",
+          "doc": "Both method and duration are required.",
+          "settings": {
+            "method": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "root": {
+    "type": "group",
+    "settings": {
+      "locale": {
+        "type": "string",
+        "mandatory": true,
+        "doc": "Default locale, for example fi_FI."
+      },
+      "language": {
+        "type": "string",
+        "mandatory": true,
+        "doc": "Default language code."
+      },
+      "url": {
+        "type": "string",
+        "default": "/edr",
+        "doc": "Base URL of the EDR API."
+      },
+      "timeseries_url": {
+        "type": "oneOf",
+        "doc": "URL(s) of timeseries-style requests; none if not set.",
+        "options": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "timeformat": {
+        "type": "string",
+        "default": "iso"
+      },
+      "crs": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "doc": "Supported CRSs in addition to CRS84, such as EPSG:3067."
+      },
+      "expires": {
+        "type": "int",
+        "default": 60,
+        "min": 0,
+        "unit": "seconds"
+      },
+      "observation_period": {
+        "type": "int",
+        "default": 0,
+        "min": 0,
+        "unit": "hours"
+      },
+      "metadata_updates_disabled": {
+        "type": "bool",
+        "default": false
+      },
+      "metadata_update_interval": {
+        "type": "int",
+        "default": 30,
+        "unit": "seconds"
+      },
+      "enable_configuration_polling": {
+        "type": "bool",
+        "default": false,
+        "doc": "Reload the configuration when the file changes."
+      },
+      "aviengine_disabled": {
+        "type": "bool",
+        "default": false
+      },
+      "observation_disabled": {
+        "type": "bool",
+        "default": false
+      },
+      "gridengine_disabled": {
+        "type": "bool",
+        "default": false
+      },
+      "primaryForecastSource": {
+        "type": "string",
+        "default": "",
+        "doc": "grid or querydata: the source of producer=default requests."
+      },
+      "prevent_observation_database_query": {
+        "type": "bool",
+        "default": false
+      },
+      "pretty": {
+        "type": "bool",
+        "default": false
+      },
+      "maxdistance": {
+        "type": "float",
+        "defaultDoc": "60 km",
+        "unit": "km",
+        "doc": "Default maximum distance of locations to data."
+      },
+      "maxradius": {
+        "type": "float",
+        "default": 0.0,
+        "unit": "km",
+        "doc": "Largest radius of a radius query; 0 for no limit."
+      },
+      "request_limits": {
+        "type": "group",
+        "doc": "0 for no limit.",
+        "settings": {
+          "maxlocations": {
+            "type": "int",
+            "default": 0,
+            "min": 0
+          },
+          "maxparameters": {
+            "type": "int",
+            "default": 0,
+            "min": 0
+          },
+          "maxtimes": {
+            "type": "int",
+            "default": 50000,
+            "min": 0
+          },
+          "maxlevels": {
+            "type": "int",
+            "default": 0,
+            "min": 0
+          },
+          "maxelements": {
+            "type": "int",
+            "default": 0,
+            "min": 0,
+            "doc": "locations*parameters*times*levels"
+          }
+        }
+      },
+      "cache": {
+        "type": "group",
+        "settings": {
+          "timeseries_size": {
+            "type": "int64",
+            "default": 10000,
+            "doc": "Size of the time series cache; write as 10000L: a plain int stops the plugin (libconfig does not convert int to int64)."
+          },
+          "memory_bytes": {
+            "type": "int64",
+            "removed": "no longer read since 2021-09-21 when the timeseries plugin removed its query cache; EDR has never read it, query results are cached by the frontend"
+          },
+          "filesystem_bytes": {
+            "type": "int64",
+            "removed": "no longer read since 2021-09-21 when the timeseries plugin removed its query cache; EDR has never read it"
+          },
+          "directory": {
+            "type": "string",
+            "removed": "no longer read since 2021-09-21 when the timeseries plugin removed its query cache; EDR has never read it"
+          }
+        }
+      },
+      "wxml": {
+        "type": "group",
+        "settings": {
+          "timestring": {
+            "type": "string",
+            "default": "%Y-%b-%dT%H:%M:%S"
+          },
+          "version": {
+            "type": "string",
+            "default": "2.00"
+          },
+          "schema": {
+            "type": "string",
+            "defaultDoc": "http://services.weatherproof.fi/schemas/pointweather_<version>.xsd"
+          },
+          "formattype": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      },
+      "xml": {
+        "type": "group",
+        "settings": {
+          "tag": {
+            "type": "string",
+            "defaultDoc": "empty",
+            "doc": "Element name of the rows of xml output."
+          }
+        }
+      },
+      "license": {
+        "type": "group",
+        "settings": {
+          "default": {
+            "$ref": "license",
+            "doc": "Default license; FMI open data license if not set."
+          },
+          "override": {
+            "type": "group",
+            "doc": "Licenses by producer.",
+            "map": {
+              "node": {
+                "$ref": "license"
+              }
+            }
+          }
+        }
+      },
+      "precision": {
+        "type": "group",
+        "doc": "Named precisions; the first of enabled is the default.",
+        "settings": {
+          "enabled": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "mandatory": true,
+            "doc": "Precisions in use; each must have a group."
+          },
+          "enabled_timeseries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "doc": "Precisions of timeseries-style requests; the first is their default."
+          }
+        },
+        "map": {
+          "node": {
+            "$ref": "precision"
+          }
+        }
+      },
+      "locations": {
+        "type": "group",
+        "settings": {
+          "default": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "doc": "Geonames keywords of the locations of collections."
+          },
+          "override": {
+            "$ref": "byProducer"
+          }
+        }
+      },
+      "output_formats": {
+        "type": "group",
+        "settings": {
+          "default": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CoverageJSON",
+                "GeoJSON",
+                "IWXXM",
+                "IWXXMZIP",
+                "TAC"
+              ]
+            },
+            "defaultDoc": "[\"CoverageJSON\",\"GeoJSON\"]"
+          },
+          "override": {
+            "type": "group",
+            "map": {
+              "node": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "CoverageJSON",
+                    "GeoJSON",
+                    "IWXXM",
+                    "IWXXMZIP",
+                    "TAC"
+                  ]
+                }
+              }
+            }
+          },
+          "default_output_format": {
+            "type": "string",
+            "default": "CoverageJSON"
+          },
+          "output_format_override": {
+            "type": "group",
+            "doc": "Default output format by producer.",
+            "map": {
+              "node": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "data_queries": {
+        "type": "group",
+        "settings": {
+          "default": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "defaultDoc": "[\"position\",\"radius\",\"area\",\"locations\"]"
+          },
+          "override": {
+            "$ref": "byProducer"
+          }
+        }
+      },
+      "geometry_tables": {
+        "type": "group",
+        "doc": "PostGIS geometries of the locations; the top level values are defaults of additional_tables.",
+        "settings": {
+          "name": {
+            "type": "string"
+          },
+          "server": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "additional_tables": {
+            "type": "list",
+            "items": {
+              "$ref": "postgisTable"
+            }
+          }
+        }
+      },
+      "avi": {
+        "type": "group",
+        "settings": {
+          "period_length": {
+            "type": "int",
+            "default": 30,
+            "unit": "days"
+          },
+          "exclude_speci": {
+            "type": "bool",
+            "default": true
+          },
+          "tmppath": {
+            "type": "string",
+            "default": "/var/tmp"
+          },
+          "collections": {
+            "type": "list",
+            "items": {
+              "$ref": "aviCollection"
+            }
+          }
+        }
+      },
+      "api": {
+        "type": "group",
+        "additional": "allow",
+        "removed": "no longer read since smartmet-plugin-edr 26.10.9: the API documents are generated; use openapi and landing_page"
+      },
+      "openapi": {
+        "$ref": "openapi"
+      },
+      "landing_page": {
+        "type": "group",
+        "settings": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "group",
+            "doc": "Provider fields (strings).",
+            "map": {
+              "node": {
+                "type": "string"
+              }
+            }
+          },
+          "contact": {
+            "type": "group",
+            "doc": "Contact fields (strings).",
+            "map": {
+              "node": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "collection_info": {
+        "type": "group",
+        "settings": {
+          "querydata_engine": {
+            "$ref": "collectionInfo"
+          },
+          "grid_engine": {
+            "$ref": "collectionInfo"
+          },
+          "observation_engine": {
+            "$ref": "collectionInfo"
+          },
+          "avi_engine": {
+            "$ref": "collectionInfo"
+          }
+        }
+      },
+      "visible_collections": {
+        "type": "group",
+        "doc": "Collections shown per engine; all if the engine is not listed.",
+        "settings": {
+          "querydata_engine": {
+            "type": "array",
+            "doc": "Querydata producers shown as collections, in lower case (compared with the lower-cased producer names); \"*\" shows all.",
+            "items": {
+              "type": "string",
+              "refersTo": {
+                "module": "engines.querydata",
+                "names": "producers",
+                "ignoreCase": true,
+                "allow": ["*"]
+              }
+            }
+          },
+          "grid_engine": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observation_engine": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "avi_engine": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "producer_parameters": {
+        "type": "group",
+        "doc": "Parameters of producers as \"name\" or \"name as alias\".",
+        "map": {
+          "node": {
+            "$ref": "stringArray"
+          }
+        }
+      },
+      "parameter_info": {
+        "type": "group",
+        "map": {
+          "node": {
+            "$ref": "parameterInfo"
+          }
+        }
+      },
+      "custom_dimensions": {
+        "type": "group",
+        "settings": {
+          "references": {
+            "type": "group",
+            "doc": "References of custom dimensions; standard_name, level, method and duration are required when a parameter has a standard_name.",
+            "settings": {
+              "standard_name": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "duration": {
+                "type": "string"
+              },
+              "timestep": {
+                "type": "string",
+                "default": "minutes"
+              }
+            }
+          }
+        }
+      },
+      "defaultProducerMappingName": {
+        "type": "string",
+        "default": "",
+        "doc": "Grid producer mapping name."
+      },
+      "defaultGridGeometries": {
+        "type": "array",
+        "items": {
+          "type": "int",
+          "min": 0
+        },
+        "doc": "Default grid geometry ids."
+      },
+      "parameterAliasFiles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "doc": "Grid parameter alias files, relative to this file."
+      },
+      "ignoreGridGeometriesWhenPreloadReady": {
+        "type": "bool",
+        "removed": "no longer read since smartmet-plugin-edr 22.12.5 (2022-11-30): the grid engine no longer supports preload checking"
+      }
+    }
+  }
+}
