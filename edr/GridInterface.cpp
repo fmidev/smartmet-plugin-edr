@@ -331,15 +331,16 @@ bool GridInterface::isGridProducer(const std::string& producer)
   }
 }
 
-bool GridInterface::containsGridProducer(const CommonQuery& masterquery)
+// Only the producers of the group being processed count: the other groups
+// of a producer sequence (a;b) may use another data source
+bool GridInterface::containsGridProducer(const AreaProducers& areaproducers)
 {
   FUNCTION_TRACE
   try
   {
-    for (const auto& areaproducers : masterquery.timeproducers)
-      for (const auto& producer : areaproducers)
-        if (isGridProducer(producer))
-          return true;
+    for (const auto& producer : areaproducers)
+      if (isGridProducer(producer))
+        return true;
     return false;
   }
   catch (...)

@@ -1,0 +1,137 @@
+{
+	"links" : 
+	[
+		{
+			"href" : "http://smartmet.fmi.fi/edr/collections/flash/area?coords=POLYGON%28%2819.9%2067.5%2C20.5%2067.5%2C19.9%2067.6%2C19.9%2067.5%29%29&datetime=2013-08-05T00%3A50%3A00Z%2F2013-08-05T00%3A50%3A40Z&f=CoverageJSON&parameter-name=peak_current",
+			"rel" : "alternate",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"href" : "http://smartmet.fmi.fi/edr/collections/flash/area?coords=POLYGON%28%2819.9%2067.5%2C20.5%2067.5%2C19.9%2067.6%2C19.9%2067.5%29%29&datetime=2013-08-05T00%3A50%3A00Z%2F2013-08-05T00%3A50%3A40Z&f=GeoJSON&parameter-name=peak_current",
+			"rel" : "self",
+			"type" : "application/geo+json"
+		},
+		{
+			"href" : "http://smartmet.fmi.fi/edr/collections/flash",
+			"rel" : "collection",
+			"type" : "application/json"
+		}
+	],
+	"bbox" : 
+	[
+		20.02690,
+		67.54200,
+		20.14390,
+		67.57450
+	],
+	"features" : 
+	[
+		{
+			"type" : "Feature",
+			"geometry" : 
+			{
+				"coordinates" : 
+				[
+					20.04000,
+					67.56480
+				],
+				"type" : "Point"
+			},
+			"properties" : 
+			{
+				"peak_current" : 
+				[
+					-8
+				],
+				"time" : 
+				[
+					"2013-08-05T00:50:32Z"
+				]
+			}
+		},
+		{
+			"type" : "Feature",
+			"geometry" : 
+			{
+				"coordinates" : 
+				[
+					20.02690,
+					67.57450
+				],
+				"type" : "Point"
+			},
+			"properties" : 
+			{
+				"peak_current" : 
+				[
+					9
+				],
+				"time" : 
+				[
+					"2013-08-05T00:50:32Z"
+				]
+			}
+		},
+		{
+			"type" : "Feature",
+			"geometry" : 
+			{
+				"coordinates" : 
+				[
+					20.14390,
+					67.54200
+				],
+				"type" : "Point"
+			},
+			"properties" : 
+			{
+				"peak_current" : 
+				[
+					10
+				],
+				"time" : 
+				[
+					"2013-08-05T00:50:32Z"
+				]
+			}
+		},
+		{
+			"type" : "Feature",
+			"geometry" : 
+			{
+				"coordinates" : 
+				[
+					20.12430,
+					67.56080
+				],
+				"type" : "Point"
+			},
+			"properties" : 
+			{
+				"peak_current" : 
+				[
+					-6
+				],
+				"time" : 
+				[
+					"2013-08-05T00:50:32Z"
+				]
+			}
+		}
+	],
+	"parameters" : 
+	[
+		{
+			"id" : "peak_current",
+			"description" : "peak_current",
+			"label" : "peak_current",
+			"type" : "Parameter",
+			"observedProperty" : 
+			{
+				"id" : "peak_current",
+				"label" : "peak_current"
+			}
+		}
+	],
+	"type" : "FeatureCollection"
+}

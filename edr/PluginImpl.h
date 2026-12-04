@@ -111,7 +111,10 @@ class PluginImpl
     const Spine::HTTP::Request& request) const;
 
 #ifndef WITHOUT_AVI
-  const EDRProducerMetaData& getAviMetaData() const;
+  // The returned pointer keeps the metadata snapshot alive: a plain reference would point into
+  // a snapshot which the update thread may replace and free at any time, and a copy of the map
+  // is expensive. The snapshot is never modified after it has been published.
+  std::shared_ptr<const EDRProducerMetaData> getAviMetaData() const;
 #endif
 
  private:

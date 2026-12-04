@@ -93,23 +93,6 @@ TS::TimeSeriesByLocation timeseries_by_fmisid(const std::string& producer,
   }
 }
 
-TS::TimeSeriesGenerator::LocalTimeList get_timesteps(const TS::TimeSeries& ts)
-{
-  try
-  {
-    TS::TimeSeriesGenerator::LocalTimeList timesteps;
-
-    for (const TS::TimedValue& tv : ts)
-      timesteps.push_back(tv.time);
-
-    return timesteps;
-  }
-  catch (...)
-  {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
-  }
-}
-
 TS::TimeSeries generate_timeseries(const State& /* state */,
                                    const std::vector<Fmi::LocalDateTime>& timestep_vector,
                                    const TS::Value& value)
@@ -559,6 +542,15 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForPlaces(
     unsigned int obs_result_field_index = 0;
     TS::Value missing_value = TS::None();
 
+    // When tz=localtime, format the time and location parameters in the timezone of the
+    // station. The timesteps of the observation engine are in the request level timezone.
+    const bool rezone_to_station = query.useStationTimezone && loc;
+    const auto& timezones = itsPlugin.itsEngines.geoEngine->getTimeZones();
+    const std::string& effective_timezone = rezone_to_station ? loc->timezone : query.timezone;
+    Fmi::TimeZonePtr effective_tz;
+    if (rezone_to_station)
+      effective_tz = timezones.time_zone_from_string(effective_timezone);
+
     // Iterate parameters and store values for all parameters
     // into ret data structure
     for (unsigned int i = 0; i < obsParameters.size(); i++)
@@ -576,7 +568,7 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForPlaces(
           value = TS::location_parameter(loc,
                                          obsParam.param.name(),
                                          query.valueformatter,
-                                         query.timezone,
+                                         effective_timezone,
                                          query.precisions[i],
                                          query.crs);
         auto timeseries = generate_timeseries(state, timestep_vector, value);
@@ -590,12 +582,14 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForPlaces(
         TS::TimeSeries timeseries;
         for (const auto& timestep : timestep_vector)
         {
+          // Time formatters use the zone of the timestep itself
+          const auto ldt = rezone_to_station ? timestep.local_time_in(effective_tz) : timestep;
           TS::Value value = TS::time_parameter(paramname,
-                                               timestep,
+                                               ldt,
                                                state.getTime(),
                                                *loc,
-                                               query.timezone,
-                                               itsPlugin.itsEngines.geoEngine->getTimeZones(),
+                                               effective_timezone,
+                                               timezones,
                                                query.outlocale,
                                                *query.timeformatter,
                                                query.timestring);
@@ -756,6 +750,70 @@ std::vector<TS::TimeSeriesGroupPtr> parameter_groups(
   }
   return tsg_vector;
 }
+
+// The observation engine selects flashes by a bounding box or a radius only. For an area
+// request the flashes are fetched by the bounding box of the area and filtered afterwards.
+void set_flash_area_bbox(Engine::Observation::Settings& settings)
+{
+  if (settings.wktArea.empty() || !settings.boundingBox.empty())
+    return;
+
+  std::unique_ptr<OGRGeometry> area(Fmi::OGR::createFromWkt(settings.wktArea));
+  OGREnvelope envelope;
+  area->getEnvelope(&envelope);
+  settings.boundingBox["minx"] = envelope.MinX;
+  settings.boundingBox["miny"] = envelope.MinY;
+  settings.boundingBox["maxx"] = envelope.MaxX;
+  settings.boundingBox["maxy"] = envelope.MaxY;
+}
+
+// Remove the flashes outside the requested area, flashes on the boundary are kept
+void filter_flashes_by_area(TS::TimeSeriesVector& result,
+                            const Engine::Observation::Settings& settings)
+{
+  if (settings.wktArea.empty() || result.empty())
+    return;
+
+  std::optional<std::size_t> lon_index;
+  std::optional<std::size_t> lat_index;
+  for (std::size_t i = 0; i < settings.parameters.size() && i < result.size(); i++)
+  {
+    const auto& name = settings.parameters[i].name();
+    if (name == LONGITUDE_PARAM && !lon_index)
+      lon_index = i;
+    else if (name == LATITUDE_PARAM && !lat_index)
+      lat_index = i;
+  }
+  if (!lon_index || !lat_index)
+    throw Fmi::Exception(BCP, "Flash coordinates are needed to select flashes inside an area");
+
+  const auto nrows = result[*lon_index].size();
+  for (const auto& ts : result)
+    if (ts.size() != nrows)
+      throw Fmi::Exception(BCP, "Flash data columns are of different lengths");
+
+  std::unique_ptr<OGRGeometry> area(Fmi::OGR::createFromWkt(settings.wktArea));
+
+  std::vector<bool> keep(nrows, false);
+  for (std::size_t k = 0; k < nrows; k++)
+  {
+    const auto* lon = std::get_if<double>(&result[*lon_index][k].value);
+    const auto* lat = std::get_if<double>(&result[*lat_index][k].value);
+    if (lon && lat)
+    {
+      OGRPoint point(*lon, *lat);
+      keep[k] = area->Intersects(&point);
+    }
+  }
+
+  for (auto& ts : result)
+  {
+    std::size_t k = 0;
+    ts.erase(
+        std::remove_if(ts.begin(), ts.end(), [&](const TS::TimedValue&) { return !keep[k++]; }),
+        ts.end());
+  }
+}
 }  // namespace
 
 void ObsEngineQuery::fetchObsEngineValuesForPlaces(const State& state,
@@ -767,11 +825,19 @@ void ObsEngineQuery::fetchObsEngineValuesForPlaces(const State& state,
 {
   try
   {
+    const bool flash_area =
+        (UtilityFunctions::is_flash_producer(producer) && !settings.wktArea.empty());
+    if (flash_area)
+      set_flash_area_bbox(settings);
+
     TS::TimeSeriesVectorPtr observation_result =
         fetch_observations(*itsPlugin.itsEngines.obsEngine, settings, query);
 #ifdef MYDEBUG
     std::cout << "observation_result for places: " << *observation_result << std::endl;
 #endif
+    if (flash_area)
+      filter_flashes_by_area(*observation_result, settings);
+
     if (observation_result->empty())
       return;
 
@@ -828,8 +894,8 @@ void ObsEngineQuery::fetchObsEngineValuesForPlaces(const State& state,
         if (loc->timezone != prev_timezone)
         {
           prev_timezone = loc->timezone;
-          prev_tz = itsPlugin.itsEngines.geoEngine->getTimeZones().time_zone_from_string(
-              loc->timezone);
+          prev_tz =
+              itsPlugin.itsEngines.geoEngine->getTimeZones().time_zone_from_string(loc->timezone);
           if (!query.toptions.all())
             prev_tlist = itsPlugin.itsTimeSeriesCache->generate(
                 query.toptions, prev_tz, itsPlugin.itsConfig.requestLimits().maxtimes);
@@ -971,6 +1037,15 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
     TS::TimeSeriesVectorPtr observation_result_with_added_fields(new TS::TimeSeriesVector());
     observation_result_with_added_fields->reserve(obsParameters.size());
 
+    // When tz=localtime, format the time and location parameters in the timezone of the
+    // station. The timesteps of the observation engine are in the request level timezone.
+    const bool rezone_to_station = query.useStationTimezone && loc;
+    const auto& timezones = itsPlugin.itsEngines.geoEngine->getTimeZones();
+    const std::string& effective_timezone = rezone_to_station ? loc->timezone : query.timezone;
+    Fmi::TimeZonePtr effective_tz;
+    if (rezone_to_station)
+      effective_tz = timezones.time_zone_from_string(effective_timezone);
+
     unsigned int obs_result_field_index = 0;
     for (unsigned int i = 0; i < obsParameters.size(); i++)
     {
@@ -994,7 +1069,7 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
             value = TS::location_parameter(loc,
                                            obsParameters[i].param.name(),
                                            query.valueformatter,
-                                           query.timezone,
+                                           effective_timezone,
                                            query.precisions[i],
                                            query.crs);
 
@@ -1005,7 +1080,7 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
       else if (TS::is_time_parameter(paramname))
       {
         // add data for time fields
-        Spine::Location dummyloc(0, 0, "", query.timezone);
+        Spine::Location dummyloc(0, 0, "", effective_timezone);
 
         TS::TimeSeriesGroupPtr grp(new TS::TimeSeriesGroup);
         TS::TimeSeries time_ts;
@@ -1013,12 +1088,14 @@ TS::TimeSeriesVectorPtr ObsEngineQuery::handleObsParametersForArea(
 
         for (const auto& ts : ts_vector)
         {
+          // Time formatters use the zone of the timestep itself
+          const auto ldt = rezone_to_station ? ts.local_time_in(effective_tz) : ts;
           TS::Value value = TS::time_parameter(paramname,
-                                               ts,
+                                               ldt,
                                                state.getTime(),
                                                (loc ? *loc : dummyloc),
-                                               query.timezone,
-                                               itsPlugin.itsEngines.geoEngine->getTimeZones(),
+                                               effective_timezone,
+                                               timezones,
                                                query.outlocale,
                                                *query.timeformatter,
                                                query.timestring);
@@ -1186,13 +1263,16 @@ void ObsEngineQuery::fetchObsEngineValuesForArea(const State& state,
 
       TS::TimeSeriesGenerator::LocalTimeList tlist;
 
-      // If all timesteps are requested or producer is syke or flash accept all timesteps
+      // If all timesteps are requested or producer is syke or flash accept all data timesteps
+      // of the requested period. The data has been fetched from starttime minus the
+      // aggregation interval. Aggregating also every data timestep before starttime would
+      // take time proportional to the square of the aggregation interval.
       if (query.toptions.all() || UtilityFunctions::is_flash_producer(producer) ||
           UtilityFunctions::is_mobile_producer(producer) || producer == SYKE_PRODUCER)
       {
-        tlist.clear();
-        if (!tsg->empty())
-          tlist = get_timesteps(tsg->front().timeseries);
+        auto tz =
+            itsPlugin.itsEngines.geoEngine->getTimeZones().time_zone_from_string(query.timezone);
+        tlist = get_all_timesteps(query, tsg->front().timeseries, tz);
       }
       else
       {

@@ -27,6 +27,7 @@
 #include <macgyver/StringConversion.h>
 #include <macgyver/TimeFormatter.h>
 #include <macgyver/TimeParser.h>
+#include <macgyver/TimeZones.h>
 #include <newbase/NFmiGlobals.h>
 #include <spine/Convenience.h>
 #include <spine/HTTP.h>
@@ -265,7 +266,7 @@ Fmi::ValueFormatterParam valueformatter_params(const Spine::HTTP::Request& req)
  */
 // ----------------------------------------------------------------------
 
-CommonQuery::CommonQuery(const State& /*state*/, const Spine::HTTP::Request& req, Config& config)
+CommonQuery::CommonQuery(const State& state, const Spine::HTTP::Request& req, Config& config)
     : ObsQueryParams(req), valueformatter(valueformatter_params(req))
 {
   try
@@ -392,6 +393,9 @@ void CommonQuery::commonInit(const State& state,
     debug = Spine::optional_bool(req.getParameter("debug"), false);
 
     timezone = Spine::optional_string(req.getParameter("tz"), default_timezone);
+    if (timezone != default_timezone && !boost::iequals(timezone, "utc") &&
+        !state.getTimeZones().is_region(timezone))
+      throw EDRException("Unknown time zone '" + timezone + "'");
 
     step = Spine::optional_double(req.getParameter("step"), stepDefault);
     leveltype = Spine::optional_string(req.getParameter("leveltype"), "");

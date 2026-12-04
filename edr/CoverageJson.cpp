@@ -2399,7 +2399,9 @@ void set_parameter_value(const time_coord_value &value,
   }
 }
 
-void set_level_value(const bool &levels_present, const int &level, Json::Value &domain_axes)
+Json::Value level_json_value(double z);
+
+void set_level_value(const bool &levels_present, double level, Json::Value &domain_axes)
 {
   try
   {
@@ -2407,7 +2409,7 @@ void set_level_value(const bool &levels_present, const int &level, Json::Value &
     {
       auto domain_axes_z = Json::Value(Json::ValueType::objectValue);
       domain_axes_z["values"] = Json::Value(Json::ValueType::arrayValue);
-      domain_axes_z["values"][0] = Json::Value(level);
+      domain_axes_z["values"][0] = level_json_value(level);
       domain_axes["z"] = domain_axes_z;
     }
   }
@@ -2444,7 +2446,7 @@ Json::Value build_point_domain(const std::vector<time_coord_value> &values,
                                const int &longitude_precision,
                                const int &latitude_precision,
                                const bool &levels_present,
-                               const int &level)
+                               double level)
 {
   try
   {
@@ -2649,7 +2651,7 @@ Json::Value format_coverage_collection_point(const DataPerParameter &dpp,
         coverage["domain"] =
             build_point_domain(*domain_source->values, domain_source->groups[point_idx],
                                longitude_precision, latitude_precision, levels_present,
-                               static_cast<int>(level));
+                               level);
 
         coverage["ranges"] =
             build_point_ranges(params_at_level, point_idx, isAviProducer, levels_present);
@@ -4228,13 +4230,24 @@ Json::Value numeric_json_value(const std::optional<TS::Value>& value, int precis
   return Json::Value();
 }
 
+// The JSON value of a level: whole numbers without decimals, levels interpolated with
+// resolution-z with as many decimals as needed, at most three
+Json::Value level_json_value(double z)
+{
+  int precision = 0;
+  for (double scale = 1; precision < 3 && std::abs(z * scale - std::round(z * scale)) > 1e-6;
+       scale *= 10)
+    precision++;
+  return Json::Value(z, precision);
+}
+
 // The z axis values
 Json::Value z_axis(const std::vector<double>& zs)
 {
   auto z_axis = Json::Value(Json::ValueType::objectValue);
   z_axis["values"] = Json::Value(Json::ValueType::arrayValue);
   for (auto z : zs)
-    z_axis["values"].append(Json::Value(z, 0));
+    z_axis["values"].append(level_json_value(z));
   return z_axis;
 }
 
@@ -4669,7 +4682,7 @@ Json::Value multipoint_coverage(const DataPerParameter& dpp,
       tuple[0] = Json::Value(positions.xs[i], longitude_precision);
       tuple[1] = Json::Value(positions.ys[i], latitude_precision);
       if (has_z)
-        tuple[2] = Json::Value(zs[k], 0);
+        tuple[2] = level_json_value(zs[k]);
       composite["values"][n++] = tuple;
     }
 
@@ -4727,6 +4740,90 @@ Json::Value multipoint_coverage(const DataPerParameter& dpp,
   coverage["parameters"] = prologue["parameters"];
   coverage["ranges"] = ranges;
   return coverage;
+}
+
+// A CoverageCollection of Point coverages, one per row of the result
+Json::Value format_coverage_collection_moving_points(
+    const TS::OutputData& outputData,
+    const EDRMetaData& emd,
+    const std::pair<std::size_t, std::size_t>& lonlat_columns,
+    const std::vector<Spine::Parameter>& query_parameters,
+    const CustomDimReferences& custom_dim_refs,
+    const std::string& language)
+{
+  try
+  {
+    const auto& outdata = outputData.front().second;
+    const auto& lons = *std::get<TS::TimeSeriesPtr>(outdata[lonlat_columns.first]);
+    const auto& lats = *std::get<TS::TimeSeriesPtr>(outdata[lonlat_columns.second]);
+    const auto longitude_precision = emd.getPrecision("longitude");
+    const auto latitude_precision = emd.getPrecision("latitude");
+
+    auto coverages = Json::Value(Json::ValueType::arrayValue);
+    for (std::size_t k = 0; k < lons.size(); k++)
+    {
+      auto axis = [](Json::Value value)
+      {
+        auto values = Json::Value(Json::ValueType::arrayValue);
+        values[0] = std::move(value);
+        auto ret = Json::Value(Json::ValueType::objectValue);
+        ret["values"] = std::move(values);
+        return ret;
+      };
+      auto domain_axes = Json::Value(Json::ValueType::objectValue);
+      domain_axes["x"] = axis(Json::Value(as_double(lons[k].value), longitude_precision));
+      domain_axes["y"] = axis(Json::Value(as_double(lats[k].value), latitude_precision));
+      domain_axes["t"] = axis(
+          Json::Value(Fmi::date_time::to_iso_extended_string(lons[k].time.utc_time()) + "Z"));
+
+      auto domain = Json::Value(Json::ValueType::objectValue);
+      domain["type"] = Json::Value("Domain");
+      domain["axes"] = std::move(domain_axes);
+
+      auto ranges = Json::Value(Json::ValueType::objectValue);
+      for (std::size_t j = 0; j < outdata.size(); j++)
+      {
+        auto parameter_name = query_parameters[j].name();
+        if (parameter_name == EDR_OBSERVATION_LEVEL)
+          continue;
+        const auto parameter_precision = emd.getPrecision(parameter_name);
+        boost::algorithm::to_lower(parameter_name);
+        if (lon_lat_level_param(parameter_name))
+          continue;
+
+        const auto& ts = *std::get<TS::TimeSeriesPtr>(outdata[j]);
+        auto range = Json::Value(Json::ValueType::objectValue);
+        range["type"] = Json::Value("NdArray");
+        auto values = Json::Value(Json::ValueType::arrayValue);
+        add_value(ts[k], values, range["dataType"], 0, parameter_precision);
+        auto axis_names = Json::Value(Json::ValueType::arrayValue);
+        set_axis_names(false, axis_names);
+        range["axisNames"] = std::move(axis_names);
+        auto shape = Json::Value(Json::ValueType::arrayValue);
+        shape[0] = Json::Value(1);
+        shape[1] = Json::Value(1);
+        shape[2] = Json::Value(1);
+        range["shape"] = std::move(shape);
+        range["values"] = std::move(values);
+        ranges[parse_parameter_name(query_parameters[j].originalName())] = std::move(range);
+      }
+
+      auto coverage = Json::Value(Json::ValueType::objectValue);
+      coverage["type"] = Json::Value("Coverage");
+      coverage["domain"] = std::move(domain);
+      coverage["ranges"] = std::move(ranges);
+      coverages.append(std::move(coverage));
+    }
+
+    auto coverage_collection = add_prologue_coverage_collection(
+        emd, query_parameters, false, "Point", custom_dim_refs, language);
+    coverage_collection["coverages"] = std::move(coverages);
+    return coverage_collection;
+  }
+  catch (...)
+  {
+    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+  }
 }
 
 }  // namespace
@@ -4873,6 +4970,13 @@ Json::Value formatOutputData(const TS::OutputData &outputData,
       }
       TS::OutputData od;
       od.emplace_back("_obs_", tsd);
+      // Flashes: every row at its own position and time
+      if (levels.empty())
+      {
+        if (auto lonlat_columns = UtilityFunctions::moving_point_columns(od, query_parameters))
+          return format_coverage_collection_moving_points(
+              od, emd, *lonlat_columns, query_parameters, custom_dim_refs, language);
+      }
       // Zero or one levels
       if (levels.size() <= 1)
       {

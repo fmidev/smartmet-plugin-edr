@@ -986,6 +986,8 @@ Spine::LocationList QEngineQuery::getLocationListForPath(const CommonQuery& theQ
   {
     Spine::LocationList llist;
 
+    const auto& limits = theState.getPlugin().itsConfig.requestLimits();
+
     if (isWkt)
     {
       OGRwkbGeometryType geomType = theQuery.wktGeometries.getGeometry(place)->getGeometryType();
@@ -996,7 +998,7 @@ Spine::LocationList QEngineQuery::getLocationListForPath(const CommonQuery& theQ
         for (const auto& svg : svgList)
         {
           Spine::LocationList ll =
-              get_location_list(svg, theTLoc.tag, theQuery.step, theState.getGeoEngine());
+              get_location_list(svg, theTLoc.tag, theQuery.step, theState.getGeoEngine(), limits);
           if (!ll.empty())
             llist.insert(llist.end(), ll.begin(), ll.end());
         }
@@ -1008,12 +1010,14 @@ Spine::LocationList QEngineQuery::getLocationListForPath(const CommonQuery& theQ
       else if (geomType == wkbLineString)
       {
         // For LineString svgPath has been extracted earlier
-        llist = get_location_list(svgPath, theTLoc.tag, theQuery.step, theState.getGeoEngine());
+        llist =
+            get_location_list(svgPath, theTLoc.tag, theQuery.step, theState.getGeoEngine(), limits);
       }
     }
     else
     {
-      llist = get_location_list(svgPath, theTLoc.tag, theQuery.step, theState.getGeoEngine());
+      llist =
+          get_location_list(svgPath, theTLoc.tag, theQuery.step, theState.getGeoEngine(), limits);
     }
 
     return llist;

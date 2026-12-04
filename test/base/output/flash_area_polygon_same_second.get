@@ -1,0 +1,277 @@
+{
+	"coverages" : 
+	[
+		{
+			"type" : "Coverage",
+			"domain" : 
+			{
+				"type" : "Domain",
+				"axes" : 
+				{
+					"t" : 
+					{
+						"values" : 
+						[
+							"2013-08-05T00:50:32Z"
+						]
+					},
+					"x" : 
+					{
+						"values" : 
+						[
+							20.04000
+						]
+					},
+					"y" : 
+					{
+						"values" : 
+						[
+							67.56480
+						]
+					}
+				}
+			},
+			"ranges" : 
+			{
+				"peak_current" : 
+				{
+					"axisNames" : 
+					[
+						"t",
+						"y",
+						"x"
+					],
+					"dataType" : "integer",
+					"shape" : 
+					[
+						1,
+						1,
+						1
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						-8
+					]
+				}
+			}
+		},
+		{
+			"type" : "Coverage",
+			"domain" : 
+			{
+				"type" : "Domain",
+				"axes" : 
+				{
+					"t" : 
+					{
+						"values" : 
+						[
+							"2013-08-05T00:50:32Z"
+						]
+					},
+					"x" : 
+					{
+						"values" : 
+						[
+							20.02690
+						]
+					},
+					"y" : 
+					{
+						"values" : 
+						[
+							67.57450
+						]
+					}
+				}
+			},
+			"ranges" : 
+			{
+				"peak_current" : 
+				{
+					"axisNames" : 
+					[
+						"t",
+						"y",
+						"x"
+					],
+					"dataType" : "integer",
+					"shape" : 
+					[
+						1,
+						1,
+						1
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						9
+					]
+				}
+			}
+		},
+		{
+			"type" : "Coverage",
+			"domain" : 
+			{
+				"type" : "Domain",
+				"axes" : 
+				{
+					"t" : 
+					{
+						"values" : 
+						[
+							"2013-08-05T00:50:32Z"
+						]
+					},
+					"x" : 
+					{
+						"values" : 
+						[
+							20.14390
+						]
+					},
+					"y" : 
+					{
+						"values" : 
+						[
+							67.54200
+						]
+					}
+				}
+			},
+			"ranges" : 
+			{
+				"peak_current" : 
+				{
+					"axisNames" : 
+					[
+						"t",
+						"y",
+						"x"
+					],
+					"dataType" : "integer",
+					"shape" : 
+					[
+						1,
+						1,
+						1
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						10
+					]
+				}
+			}
+		},
+		{
+			"type" : "Coverage",
+			"domain" : 
+			{
+				"type" : "Domain",
+				"axes" : 
+				{
+					"t" : 
+					{
+						"values" : 
+						[
+							"2013-08-05T00:50:32Z"
+						]
+					},
+					"x" : 
+					{
+						"values" : 
+						[
+							20.12430
+						]
+					},
+					"y" : 
+					{
+						"values" : 
+						[
+							67.56080
+						]
+					}
+				}
+			},
+			"ranges" : 
+			{
+				"peak_current" : 
+				{
+					"axisNames" : 
+					[
+						"t",
+						"y",
+						"x"
+					],
+					"dataType" : "integer",
+					"shape" : 
+					[
+						1,
+						1,
+						1
+					],
+					"type" : "NdArray",
+					"values" : 
+					[
+						-6
+					]
+				}
+			}
+		}
+	],
+	"domainType" : "Point",
+	"referencing" : 
+	[
+		{
+			"coordinates" : 
+			[
+				"x",
+				"y"
+			],
+			"system" : 
+			{
+				"id" : "OGC:CRS84",
+				"type" : "GeographicCRS"
+			}
+		},
+		{
+			"coordinates" : 
+			[
+				"t"
+			],
+			"system" : 
+			{
+				"calendar" : "Gregorian",
+				"type" : "TemporalRS"
+			}
+		}
+	],
+	"type" : "CoverageCollection",
+	"parameters" : 
+	{
+		"peak_current" : 
+		{
+			"id" : "peak_current",
+			"type" : "Parameter",
+			"description" : 
+			{
+				"fi" : "peak_current"
+			},
+			"label" : 
+			{
+				"fi" : "peak_current"
+			},
+			"observedProperty" : 
+			{
+				"id" : "peak_current",
+				"label" : 
+				{
+					"fi" : "peak_current"
+				}
+			}
+		}
+	}
+}

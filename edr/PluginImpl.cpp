@@ -2684,11 +2684,15 @@ EDRMetaData PluginImpl::getProducerMetaData(const std::string& producer) const
 }
 
 #ifndef WITHOUT_AVI
-const EDRProducerMetaData& PluginImpl::getAviMetaData() const
+std::shared_ptr<const EDRProducerMetaData> PluginImpl::getAviMetaData() const
 {
   auto metadata = itsMetaData.load();
 
-  return metadata->getMetaData(SourceEngine::Avi);
+  if (!metadata)
+    return std::make_shared<const EDRProducerMetaData>();
+
+  // Shares the ownership of the snapshot, no copy
+  return {metadata, &metadata->getMetaData(SourceEngine::Avi)};
 }
 #endif
 

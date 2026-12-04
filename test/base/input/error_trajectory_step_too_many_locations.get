@@ -1,0 +1,1 @@
+GET /edr/collections/ecmwf_skandinavia_painepinta/trajectory?coords=LINESTRING(10+55,40+68,10+55,40+68,10+55,40+68)&step=0.01&z=500&datetime=200809091200&parameter-name=Temperature HTTP/1.0

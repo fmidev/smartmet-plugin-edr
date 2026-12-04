@@ -74,7 +74,7 @@ class GridInterface
       GridInterface&  operator=(const GridInterface& other) = delete;
       GridInterface&  operator=(GridInterface&& other) = delete;
 
-      bool            containsGridProducer(const CommonQuery& masterquery);
+      bool            containsGridProducer(const AreaProducers& areaproducers);
       bool            containsParameterWithGridProducer(const CommonQuery& masterquery);
       bool            isGridProducer(const std::string& producer);
 

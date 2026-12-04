@@ -94,9 +94,12 @@ void GridEngineQuery::getWktLocationDefinition(Spine::LocationPtr& loc,
       std::list<NFmiSvgPath> svgList = query.wktGeometries.getSvgPaths(tloc.loc->name);
       for (const auto& svg : svgList)
       {
-        append_location_points(
-            polygonPoints,
-            get_location_list(svg, tloc.tag, query.step, *itsPlugin.itsEngines.geoEngine));
+        append_location_points(polygonPoints,
+                               get_location_list(svg,
+                                                 tloc.tag,
+                                                 query.step,
+                                                 *itsPlugin.itsEngines.geoEngine,
+                                                 itsPlugin.itsConfig.requestLimits()));
       }
       polygonPath.push_back(polygonPoints);
     }
@@ -111,9 +114,12 @@ void GridEngineQuery::getWktLocationDefinition(Spine::LocationPtr& loc,
       NFmiSvgPath svgPath;
       svgPath = query.wktGeometries.getSvgPath(tloc.loc->name);
       T::Coordinate_vec polygonPoints;
-      append_location_points(
-          polygonPoints,
-          get_location_list(svgPath, tloc.tag, query.step, *itsPlugin.itsEngines.geoEngine));
+      append_location_points(polygonPoints,
+                             get_location_list(svgPath,
+                                               tloc.tag,
+                                               query.step,
+                                               *itsPlugin.itsEngines.geoEngine,
+                                               itsPlugin.itsConfig.requestLimits()));
       polygonPath.push_back(polygonPoints);
     }
     else
@@ -131,8 +137,25 @@ void GridEngineQuery::getWktLocationDefinition(Spine::LocationPtr& loc,
     //   For EDR queries
     //********************************************* */
     svgPath = query.wktGeometries.getSvgPath(tloc.loc->name);
-    convertSvgPathToPolygonPath(svgPath, polygonPath);
-    merge_single_point_polygons(polygonPath);
+    OGRwkbGeometryType geomType =
+        query.wktGeometries.getGeometry(tloc.loc->name)->getGeometryType();
+    if (query.step > 0 && geomType == wkbLineString)
+    {
+      // A 2D trajectory is sampled at 'step' km intervals, as for querydata
+      T::Coordinate_vec pathPoints;
+      append_location_points(pathPoints,
+                             get_location_list(svgPath,
+                                               tloc.tag,
+                                               query.step,
+                                               *itsPlugin.itsEngines.geoEngine,
+                                               itsPlugin.itsConfig.requestLimits()));
+      polygonPath.push_back(pathPoints);
+    }
+    else
+    {
+      convertSvgPathToPolygonPath(svgPath, polygonPath);
+      merge_single_point_polygons(polygonPath);
+    }
   }
 }
 
@@ -266,8 +289,11 @@ void GridEngineQuery::getLocationDefinition(Spine::LocationPtr& loc,
                                   *itsPlugin.itsEngines.geoEngine,
                                   &svgPath);
       // convertSvgPathToPolygonPath(svgPath,polygonPath);
-      Spine::LocationList locationList =
-          get_location_list(svgPath, tloc.tag, query.step, *itsPlugin.itsEngines.geoEngine);
+      Spine::LocationList locationList = get_location_list(svgPath,
+                                                           tloc.tag,
+                                                           query.step,
+                                                           *itsPlugin.itsEngines.geoEngine,
+                                                           itsPlugin.itsConfig.requestLimits());
       std::vector<T::Coordinate> coordinates;
       for (const auto& ll : locationList)
       {
@@ -380,7 +406,7 @@ bool GridEngineQuery::isGridEngineQuery(const AreaProducers& theProducers,
           itsPlugin.itsEngines.gridEngine->isEnabled() &&
           (strcasecmp(theQuery.forecastSource.c_str(), "grid") == 0 ||
            (theQuery.forecastSource.empty() &&
-            (((!theProducers.empty() && itsGridInterface->containsGridProducer(theQuery))) ||
+            (((!theProducers.empty() && itsGridInterface->containsGridProducer(theProducers))) ||
              (itsGridInterface->containsParameterWithGridProducer(theQuery)) ||
              (theProducers.empty() &&
               strcasecmp(itsPlugin.itsConfig.primaryForecastSource().c_str(), "grid") == 0)))));
