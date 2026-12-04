@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.3
-Release: 3%{?dist}.fmi
+Version: 26.12.4
+Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -37,8 +37,8 @@ BuildRequires: jsoncpp-devel >= 1.8.4
 BuildRequires: smartmet-library-spine-devel >= 26.12.3
 BuildRequires: smartmet-library-locus-devel >= 26.12.3
 BuildRequires: smartmet-library-macgyver-devel >= 26.12.3
-BuildRequires: smartmet-library-grid-content-devel >= 26.12.3
-BuildRequires: smartmet-library-grid-files-devel >= 26.12.3
+BuildRequires: smartmet-library-grid-content-devel >= 26.12.4
+BuildRequires: smartmet-library-grid-files-devel >= 26.12.4
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
 BuildRequires: smartmet-library-gis-devel >= 26.12.3
 BuildRequires: smartmet-library-timeseries-devel >= 26.12.3
@@ -66,8 +66,8 @@ Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
 Requires: smartmet-library-timeseries >= 26.12.3
 Requires: smartmet-library-gis >= 26.12.3
-Requires: smartmet-library-grid-content >= 26.12.3
-Requires: smartmet-library-grid-files >= 26.12.3
+Requires: smartmet-library-grid-content >= 26.12.4
+Requires: smartmet-library-grid-files >= 26.12.4
 Requires: smartmet-engine-avi >= 26.12.3
 Requires: smartmet-engine-geonames >= 26.12.3-2
 Requires: smartmet-engine-querydata >= 26.12.3-2
@@ -89,8 +89,8 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-test-data >= 26.10.30
 #TestRequires: smartmet-library-grid-files-test >= 26.11.25
 #TestRequires: smartmet-library-gis >= 26.12.3
-#TestRequires: smartmet-library-grid-content >= 26.12.3
-#TestRequires: smartmet-library-grid-files >= 26.12.3
+#TestRequires: smartmet-library-grid-content >= 26.12.4
+#TestRequires: smartmet-library-grid-files >= 26.12.4
 #TestRequires: smartmet-engine-avi >= 26.12.3
 #TestRequires: smartmet-engine-geonames >= 26.12.3-2
 #TestRequires: smartmet-engine-gis >= 26.12.3
@@ -126,6 +126,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/plugins/edr.so
 
 %changelog
+* Fri Dec 4 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-1.fmi
+- Repackaged due to grid-files and grid-content ABI changes
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-3.fmi
 - AVI metadata is no longer a dangling reference
 - Levels interpolated with resolution-z are not rounded or truncated
