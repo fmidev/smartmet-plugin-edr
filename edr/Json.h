@@ -98,6 +98,8 @@ class Value
   std::string toStyledString(bool pretty) const;
   void append(const Value &value);
   void append(Value &&value);
+  // Reserve space for array elements added with operator[] or append
+  void reserve(std::size_t size) { data_value_vector.reserve(size); }
   std::size_t size() const { return data_value_vector.size(); }
   bool isNullOrEmpty() const {
     // We count on just-constructed Json::Value() with no contents (even empty)

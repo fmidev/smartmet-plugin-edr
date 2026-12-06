@@ -4683,7 +4683,7 @@ Json::Value multipoint_coverage(const DataPerParameter& dpp,
       tuple[1] = Json::Value(positions.ys[i], latitude_precision);
       if (has_z)
         tuple[2] = level_json_value(zs[k]);
-      composite["values"][n++] = tuple;
+      composite["values"][n++] = std::move(tuple);
     }
 
   auto axes = Json::Value(Json::ValueType::objectValue);
@@ -4691,12 +4691,12 @@ Json::Value multipoint_coverage(const DataPerParameter& dpp,
   axes["t"]["values"] = Json::Value(Json::ValueType::arrayValue);
   for (const auto& t : times)
     axes["t"]["values"].append(Json::Value(t));
-  axes["composite"] = composite;
+  axes["composite"] = std::move(composite);
 
   auto domain = Json::Value(Json::ValueType::objectValue);
   domain["type"] = Json::Value("Domain");
   domain["domainType"] = Json::Value(domain_type);
-  domain["axes"] = axes;
+  domain["axes"] = std::move(axes);
   domain["referencing"] = prologue["referencing"];
 
   auto ranges = Json::Value(Json::ValueType::objectValue);
@@ -4727,18 +4727,19 @@ Json::Value multipoint_coverage(const DataPerParameter& dpp,
     range["shape"] = shape;
 
     auto data_values = Json::Value(Json::ValueType::arrayValue);
+    data_values.reserve(values.size());
     for (std::size_t m = 0; m < values.size(); m++)
       data_values[m] = numeric_json_value(values[m], precision);
-    range["values"] = data_values;
+    range["values"] = std::move(data_values);
 
-    ranges[dpn.at(parameter_name)] = range;
+    ranges[dpn.at(parameter_name)] = std::move(range);
   }
 
   auto coverage = Json::Value(Json::ValueType::objectValue);
   coverage["type"] = Json::Value("Coverage");
-  coverage["domain"] = domain;
+  coverage["domain"] = std::move(domain);
   coverage["parameters"] = prologue["parameters"];
-  coverage["ranges"] = ranges;
+  coverage["ranges"] = std::move(ranges);
   return coverage;
 }
 
