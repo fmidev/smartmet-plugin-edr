@@ -214,7 +214,10 @@ avi collections, so `/instances` is rejected for them.
 - `get_edr_metadata_avi` builds collections from the `avi` configuration block, lists
   stations by country, bounding box or ICAO code, and **queries the message times over
   `period_length` days** to construct the temporal extent, merged into at most 300
-  periods. This is the expensive part of every refresh.
+  periods. Reading the whole period is slow, so it is done once in
+  `avi.metadata_full_read_interval` minutes; the refreshes between them read only the
+  messages of the last `avi.metadata_read_overlap` minutes before the previous refresh
+  and add their times to the ones kept from earlier readings.
 
 `EngineMetaData::removeDuplicates` resolves a collection name present in several
 engines in the priority order querydata, grid, observation, avi.
@@ -471,6 +474,7 @@ reported. The keys that shape EDR behaviour most:
 | `collection_info.<engine>` | none | title, description, keywords per collection |
 | `parameter_info.<name>` | none | description, unit, observed property, MetOcean fields; once a block exists, `unit.label` and `unit.symbol` are required |
 | `avi.period_length`, `avi.collections` | none | without an `avi` block no avi collections exist |
+| `avi.metadata_full_read_interval`, `avi.metadata_read_overlap` | 60 min, 180 min | how often the temporal extents read all messages of the period, and how far back the refreshes between them read |
 | `observation_period` | unlimited | hours of observations advertised |
 | `metadata_update_interval`, `metadata_updates_disabled` | 30 s, false | refresh thread |
 | `expires` | 60 s | HTTP cache headers; 0 means `no-cache` |

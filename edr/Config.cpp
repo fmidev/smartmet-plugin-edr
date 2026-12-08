@@ -862,6 +862,17 @@ void Config::parse_config_avi_collections()
     if (itsConfig.exists("avi.tmppath"))
       itsConfig.lookupValue("avi.tmppath", itsAviTmpPath);
 
+    itsConfig.lookupValue("avi.metadata_full_read_interval", itsAviMetaDataFullReadInterval);
+    if (itsAviMetaDataFullReadInterval < 0)
+      throw Fmi::Exception(BCP,
+                           "Configuration file error. avi.metadata_full_read_interval must not be "
+                           "negative");
+
+    itsConfig.lookupValue("avi.metadata_read_overlap", itsAviMetaDataReadOverlap);
+    if (itsAviMetaDataReadOverlap < 0)
+      throw Fmi::Exception(
+          BCP, "Configuration file error. avi.metadata_read_overlap must not be negative");
+
     std::string rootPath = "avi.collections";
 
     if (!itsConfig.exists(rootPath))

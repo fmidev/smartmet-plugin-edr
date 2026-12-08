@@ -105,6 +105,10 @@ class Config : private boost::noncopyable
 
   std::string aviTmpPath() const { return itsAviTmpPath; }
   bool        excludeAviSPECI()  const { return itsExcludeAviSPECI; }
+  // Minutes between the readings of all messages of the avi collections for their temporal
+  // extents, and the minutes before the previous reading read in the readings between them
+  int aviMetaDataFullReadInterval() const { return itsAviMetaDataFullReadInterval; }
+  int aviMetaDataReadOverlap() const { return itsAviMetaDataReadOverlap; }
 
   bool aviEngineDisabled() const { return itsAviEngineDisabled; }
   bool obsEngineDisabled() const { return itsObsEngineDisabled; }
@@ -163,6 +167,8 @@ class Config : private boost::noncopyable
 
   std::string itsAviTmpPath = "/var/tmp";
   bool        itsExcludeAviSPECI  = true;
+  int itsAviMetaDataFullReadInterval = 60;
+  int itsAviMetaDataReadOverlap = 180;
 
   Spine::TableFormatterOptions itsFormatterOptions;
   Precisions itsPrecisions;

@@ -700,6 +700,16 @@
             "type": "string",
             "default": "/var/tmp"
           },
+          "metadata_full_read_interval": {
+            "type": "int",
+            "default": 60,
+            "unit": "minutes"
+          },
+          "metadata_read_overlap": {
+            "type": "int",
+            "default": 180,
+            "unit": "minutes"
+          },
           "collections": {
             "type": "list",
             "items": {

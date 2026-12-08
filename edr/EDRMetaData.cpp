@@ -68,13 +68,6 @@ namespace Plugin
 namespace EDR
 {
 constexpr std::size_t MAX_TIME_PERIODS = 300;
-#ifndef WITHOUT_AVI
-// The messages of the whole period of an avi collection are read for its temporal extent once in
-// this many minutes; otherwise the messages of the last AVI_READ_OVERLAP hours before the previous
-// reading are read
-constexpr int AVI_FULL_READ_INTERVAL = 60;
-constexpr int AVI_READ_OVERLAP = 3;
-#endif
 constexpr int DEFAULT_PRECISION = -1;
 
 namespace
@@ -855,17 +848,20 @@ void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
 
     // From config file avi.period_length (30 days default)
     //
-    // The messages of the whole period are read once an hour (or if the clock has been turned
-    // back). Otherwise only the messages of the last hours are read and their times are added to
-    // the times read earlier: messages stored later than that, removed messages and the start of
-    // the period are updated by the next reading of the whole period.
+    // The messages of the whole period are read once in avi.metadata_full_read_interval minutes
+    // (60 by default, 0 reads them always) or if the clock has been turned back. Otherwise only
+    // the messages of the last avi.metadata_read_overlap minutes (180 by default) before the
+    // previous reading are read and their times are added to the times read earlier: messages
+    // stored later than that, removed messages and the start of the period are updated by the
+    // next reading of the whole period.
     //
     auto now = Fmi::SecondClock::universal_time();
     auto start_of_period = (now - Fmi::Hours(aviCollection.getPeriodLength() * 24));
 
     bool readAll = (messageTimes.fullReadTime.is_not_a_date_time() ||
                     (now < messageTimes.readTime) ||
-                    ((now - messageTimes.fullReadTime) >= Fmi::Minutes(AVI_FULL_READ_INTERVAL)));
+                    ((now - messageTimes.fullReadTime) >=
+                     Fmi::Minutes(config.aviMetaDataFullReadInterval())));
     auto startTime = start_of_period;
 
     if (readAll)
@@ -874,7 +870,8 @@ void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
       messageTimes.fullReadTime = now;
     }
     else
-      startTime = std::max(start_of_period, messageTimes.readTime - Fmi::Hours(AVI_READ_OVERLAP));
+      startTime = std::max(start_of_period,
+                           messageTimes.readTime - Fmi::Minutes(config.aviMetaDataReadOverlap()));
 
     messageTimes.readTime = now;
 
