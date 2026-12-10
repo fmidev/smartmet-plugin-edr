@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.6
+Version: 26.12.10
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -129,6 +129,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Thu Dec 10 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.10-1.fmi
+- AVI temporal extent: read only the messages of the last hours on metadata updates
+
 * Sun Dec 6 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.6-1.fmi
 - CoverageJSON output of multipoint coverages moves its parts instead of copying them
 
