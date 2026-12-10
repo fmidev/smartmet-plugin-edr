@@ -548,7 +548,7 @@ void add_parameter_aliases(const Engine::Observation::Engine &obsEngine,
 #endif
 #ifndef WITHOUT_AVI
 std::vector<TimePeriod> get_time_periods(
-    const std::set<Fmi::LocalDateTime> &timesteps,
+    const std::set<Fmi::DateTime> &timesteps,
     std::vector<edr_temporal_extent_period> &single_time_periods)
 {
   try
@@ -567,7 +567,7 @@ std::vector<TimePeriod> get_time_periods(
       //
       auto it2 = ((++it == timesteps.end()) ? it_previous : it);
 
-      time_periods.emplace_back(it_previous->utc_time(), it2->utc_time());
+      time_periods.emplace_back(*it_previous, *it2);
 
       // BRAINSTORM-3296
       //
@@ -582,7 +582,7 @@ std::vector<TimePeriod> get_time_periods(
       // time period merge -processing etc, simply storing the time instants as single time
       // periods having just start time
       //
-      temporal_extent_period.start_time = it_previous->utc_time();
+      temporal_extent_period.start_time = *it_previous;
       single_time_periods.emplace_back(temporal_extent_period);
 
       it_previous++;
@@ -709,7 +709,7 @@ std::vector<edr_temporal_extent_period> get_merged_time_periods(
   }
 }
 
-void parse_temporal_extent(const std::set<Fmi::LocalDateTime> &timesteps,
+void parse_temporal_extent(const std::set<Fmi::DateTime> &timesteps,
                            const std::vector<TimePeriod> &time_periods,
                            edr_temporal_extent &t_extent)
 {
@@ -731,7 +731,7 @@ void parse_temporal_extent(const std::set<Fmi::LocalDateTime> &timesteps,
       for (const auto &t : timesteps)
       {
         edr_temporal_extent_period etep;
-        etep.start_time = t.utc_time();
+        etep.start_time = t;
         etep.timestep = 0;
         etep.timesteps = 0;
         t_extent.time_periods.push_back(etep);
@@ -745,7 +745,7 @@ void parse_temporal_extent(const std::set<Fmi::LocalDateTime> &timesteps,
 }
 
 // Merge time periods when possible (even timesteps)
-edr_temporal_extent get_temporal_extent(const std::set<Fmi::LocalDateTime> &timesteps)
+edr_temporal_extent get_temporal_extent(const std::set<Fmi::DateTime> &timesteps)
 {
   try
   {
@@ -763,11 +763,11 @@ edr_temporal_extent get_temporal_extent(const std::set<Fmi::LocalDateTime> &time
       if (!timesteps.empty())
       {
         edr_temporal_extent_period temporal_extent_period;
-        temporal_extent_period.start_time = timesteps.begin()->utc_time();
+        temporal_extent_period.start_time = *timesteps.begin();
 
         ret.single_time_periods.emplace_back(temporal_extent_period);
 
-        temporal_extent_period.end_time = timesteps.begin()->utc_time();
+        temporal_extent_period.end_time = *timesteps.begin();
         ret.time_periods.emplace_back(temporal_extent_period);
       }
 
@@ -804,10 +804,26 @@ void setAviQueryLocationOptions(const AviCollection &aviCollection,
                                 const AviMetaData &amd,
                                 SmartMet::Engine::Avi::QueryOptions &queryOptions);
 
+// The temporal extent of a station; only the start of the first period and the end of the last
+// period are used (CoverageJson), the other periods are not kept
+
+edr_temporal_extent get_station_temporal_extent(const std::set<Fmi::DateTime> &timesteps)
+{
+  auto extent = get_temporal_extent(timesteps);
+
+  if (extent.time_periods.size() > 2)
+    extent.time_periods.erase(extent.time_periods.begin() + 1, extent.time_periods.end() - 1);
+  extent.single_time_periods.clear();
+  extent.single_time_periods.shrink_to_fit();
+
+  return extent;
+}
+
 void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
                           const Config &config,
                           const std::string &message_type,
                           const AviCollection &aviCollection,
+                          AviMessageTimes &messageTimes,
                           EDRMetaData &edrMetaData)
 {
   try
@@ -831,12 +847,38 @@ void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
     queryOptions.itsMessageTypes.push_back(boost::algorithm::to_upper_copy(message_type));
 
     // From config file avi.period_length (30 days default)
+    //
+    // The messages of the whole period are read once in avi.metadata_full_read_interval minutes
+    // (60 by default, 0 reads them always) or if the clock has been turned back. Otherwise only
+    // the messages of the last avi.metadata_read_overlap minutes (180 by default) before the
+    // previous reading are read and their times are added to the times read earlier: messages
+    // stored later than that, removed messages and the start of the period are updated by the
+    // next reading of the whole period.
+    //
     auto now = Fmi::SecondClock::universal_time();
     auto start_of_period = (now - Fmi::Hours(aviCollection.getPeriodLength() * 24));
-    std::string startTime = Fmi::date_time::to_iso_string(start_of_period);
-    std::string endTime = Fmi::date_time::to_iso_string(now);
-    queryOptions.itsTimeOptions.itsStartTime = "timestamptz '" + startTime + "Z'";
-    queryOptions.itsTimeOptions.itsEndTime = "timestamptz '" + endTime + "Z'";
+
+    bool readAll = (messageTimes.fullReadTime.is_not_a_date_time() ||
+                    (now < messageTimes.readTime) ||
+                    ((now - messageTimes.fullReadTime) >=
+                     Fmi::Minutes(config.aviMetaDataFullReadInterval())));
+    auto startTime = start_of_period;
+
+    if (readAll)
+    {
+      messageTimes = AviMessageTimes();
+      messageTimes.fullReadTime = now;
+    }
+    else
+      startTime = std::max(start_of_period,
+                           messageTimes.readTime - Fmi::Minutes(config.aviMetaDataReadOverlap()));
+
+    messageTimes.readTime = now;
+
+    queryOptions.itsTimeOptions.itsStartTime =
+        "timestamptz '" + Fmi::date_time::to_iso_string(startTime) + "Z'";
+    queryOptions.itsTimeOptions.itsEndTime =
+        "timestamptz '" + Fmi::date_time::to_iso_string(now) + "Z'";
     queryOptions.itsTimeOptions.itsTimeFormat = "iso";
     //
     // Do not query distinct, it pulls in message field in aviengine to use it for sorting
@@ -866,17 +908,21 @@ void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
 
     // Query both TAC and IWXXM so temporal extent is populated for TAC-only
     // (FMI), IWXXM-only (EE), or mixed deployments.  TAC is queried first;
-    // per-station extents prefer TAC via map::insert (no overwrite on duplicate
-    // key).  The global timestep set accumulates both.  Finnish METAR filtering
-    // is TAC-specific and must not be applied to the IWXXM query.
+    // per-station extents prefer TAC (IWXXM times are used only for stations
+    // without TAC messages).  The global timestep set accumulates both.  Finnish
+    // METAR filtering is TAC-specific and must not be applied to the IWXXM query.
     //
     // BRAINSTORM-3320
     //
     // Storing station's temporal extent too, varies e.g. for taf collection
     //
-    std::set<Fmi::LocalDateTime> timesteps;
+    auto &tacTimes = messageTimes.stationTimes[TAC_FORMAT];
+    auto &iwxxmTimes = messageTimes.stationTimes[IWXXM_FORMAT];
+    std::set<std::string> changedStations;
 
-    auto processAviData = [&](SmartMet::Engine::Avi::StationQueryData &aviData)
+    auto processAviData =
+        [&](SmartMet::Engine::Avi::StationQueryData &aviData,
+            std::map<std::string, std::set<Fmi::DateTime>> &stationTimes)
     {
       for (auto stationId : aviData.itsStationIds)
       {
@@ -885,34 +931,49 @@ void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
         auto timeIter = aviData.itsValues[stationId]["messagetime"].cbegin();
         auto endIter = aviData.itsValues[stationId]["messagetime"].cend();
 
-        std::set<Fmi::LocalDateTime> stationTimesteps;
+        auto &stationTimesteps = stationTimes[icao];
         while (timeIter != endIter)
         {
-          Fmi::LocalDateTime timestep = std::get<Fmi::LocalDateTime>(*timeIter);
+          auto timestep = std::get<Fmi::LocalDateTime>(*timeIter).utc_time();
 
-          timesteps.insert(timestep);
-          stationTimesteps.insert(timestep);
+          messageTimes.times.insert(timestep);
+          if (stationTimesteps.insert(timestep).second)
+            changedStations.insert(icao);
 
           timeIter++;
         }
-
-        edrMetaData.stationTemporalExtentMetaData.insert(
-            make_pair(icao, get_temporal_extent(stationTimesteps)));
       }
     };
 
-    queryOptions.itsMessageFormat = TAC_FORMAT;
-    // itsFilterMETARs defaults to true; the engine gates the LIKE 'METAR%' predicate on the
-    // message type, so it does not incorrectly filter TAF or SIGMET collections.
-    auto tacData = aviEngine.queryStationsAndMessages(queryOptions);
-    processAviData(tacData);
+    try
+    {
+      queryOptions.itsMessageFormat = TAC_FORMAT;
+      // itsFilterMETARs defaults to true; the engine gates the LIKE 'METAR%' predicate on the
+      // message type, so it does not incorrectly filter TAF or SIGMET collections.
+      auto tacData = aviEngine.queryStationsAndMessages(queryOptions);
+      processAviData(tacData, tacTimes);
 
-    queryOptions.itsMessageFormat = IWXXM_FORMAT;
-    queryOptions.itsFilterMETARs = false;
-    auto iwxxmData = aviEngine.queryStationsAndMessages(queryOptions);
-    processAviData(iwxxmData);
+      queryOptions.itsMessageFormat = IWXXM_FORMAT;
+      queryOptions.itsFilterMETARs = false;
+      auto iwxxmData = aviEngine.queryStationsAndMessages(queryOptions);
+      processAviData(iwxxmData, iwxxmTimes);
+    }
+    catch (...)
+    {
+      // Read all the messages the next time
+      messageTimes = AviMessageTimes();
+      throw;
+    }
 
-    edrMetaData.temporal_extent = get_temporal_extent(timesteps);
+    for (const auto &icao : changedStations)
+    {
+      auto tac = tacTimes.find(icao);
+      const auto &stationTimesteps = (tac != tacTimes.end() ? tac->second : iwxxmTimes.at(icao));
+      messageTimes.stationExtents[icao] = get_station_temporal_extent(stationTimesteps);
+    }
+
+    edrMetaData.stationTemporalExtentMetaData = messageTimes.stationExtents;
+    edrMetaData.temporal_extent = get_temporal_extent(messageTimes.times);
 
     return;
   }
@@ -2043,7 +2104,8 @@ EDRProducerMetaData get_edr_metadata_avi(const Engine::Avi::Engine &aviEngine,
                                          const SupportedDataQueries &sdq,
                                          const SupportedOutputFormats &sofs,
                                          const DefaultOutputFormats &defs,
-                                         const SupportedProducerLocations &spl)
+                                         const SupportedProducerLocations &spl,
+                                         AviMessageTimesCache &aviMessageTimes)
 {
   using Fmi::DateTime;
   using Fmi::Hours;
@@ -2055,6 +2117,8 @@ EDRProducerMetaData get_edr_metadata_avi(const Engine::Avi::Engine &aviEngine,
 
     const auto &aviCollections = config.getAviCollections();
     const auto &aviMetaData = getAviEngineMetadata(aviEngine, aviCollections, cic);
+
+    std::lock_guard<std::mutex> lock(aviMessageTimes.mutex);
 
     for (const auto &amd : aviMetaData)
     {
@@ -2084,7 +2148,12 @@ EDRProducerMetaData get_edr_metadata_avi(const Engine::Avi::Engine &aviEngine,
       const AviCollection &avi_collection = get_avi_collection(producer, aviCollections);
 
       PhaseTimer timer("Avi metadata", 1);
-      getAviTemporalExtent(aviEngine, config, producer, avi_collection, edrMetaData);
+      getAviTemporalExtent(aviEngine,
+                           config,
+                           producer,
+                           avi_collection,
+                           aviMessageTimes.collections[producer],
+                           edrMetaData);
       timer.lap("temporal extent of collection " + producer);
 
       for (const auto &p : amd.getParameters())

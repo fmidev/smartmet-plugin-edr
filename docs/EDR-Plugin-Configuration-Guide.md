@@ -153,6 +153,7 @@ avi:
 - period_length parameter tells how old messages can be requested (days, default 30).
 - exclude_speci (default true) leaves SPECI messages out of the METAR collection.
 - tmppath (default "/var/tmp") is the directory of the temporary files of the IWXXMZIP output format.
+- metadata_full_read_interval (minutes, default 60) tells how often the metadata updates read the message times of the whole period for the temporal extents of the collections. The updates between them read only the messages of the last metadata_read_overlap minutes (default 180) before the previous update and add them to the times read earlier. Messages stored more than metadata_read_overlap minutes after their time, removed messages and the start of the period are taken into account by the next reading of the whole period. The value 0 reads the whole period on every update.
 
 
 Note! if avi-section is not defined no avi collections are visible.

@@ -9,6 +9,7 @@
 #include <ctime>
 #include <initializer_list>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
@@ -203,6 +204,25 @@ EDRProducerMetaData get_edr_metadata_obs(
 #ifndef WITHOUT_AVI
 class Config;
 
+// The message times of an avi collection, kept between the metadata updates for its temporal
+// extent. An update reads only the messages of the last hours, all the messages of the period
+// are read again once an hour.
+struct AviMessageTimes
+{
+  Fmi::DateTime fullReadTime;  // When all the messages of the period were read
+  Fmi::DateTime readTime;      // When the messages were read last
+  // Message times of the stations by message format (TAC, IWXXM)
+  std::map<std::string, std::map<std::string, std::set<Fmi::DateTime>>> stationTimes;
+  std::set<Fmi::DateTime> times;                // Message times of all stations
+  StationTemporalExtentMetaData stationExtents;  // Temporal extents of the stations
+};
+
+struct AviMessageTimesCache
+{
+  std::mutex mutex;
+  std::map<std::string, AviMessageTimes> collections;  // By collection name
+};
+
 EDRProducerMetaData get_edr_metadata_avi(const Engine::Avi::Engine& aviEngine,
                                          const Config& config,
                                          const ProducerLicenses& licenses,
@@ -212,7 +232,8 @@ EDRProducerMetaData get_edr_metadata_avi(const Engine::Avi::Engine& aviEngine,
                                          const SupportedDataQueries& sdq,
                                          const SupportedOutputFormats& sofs,
                                          const DefaultOutputFormats& defs,
-                                         const SupportedProducerLocations& spl);
+                                         const SupportedProducerLocations& spl,
+                                         AviMessageTimesCache& aviMessageTimes);
 
 void load_locations_avi(const Engine::Avi::Engine& aviEngine,
                         const AviCollections& aviCollections,

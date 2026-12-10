@@ -1514,7 +1514,8 @@ void PluginImpl::updateMetaData(bool initial_phase,
                                                        data_queries,
                                                        output_formats,
                                                        default_formats,
-                                                       itsSupportedLocations);
+                                                       itsSupportedLocations,
+                                                       itsAviMessageTimes);
                          });
           });
 #endif

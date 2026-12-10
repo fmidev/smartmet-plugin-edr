@@ -183,6 +183,10 @@ class PluginImpl
 
   SupportedProducerLocations itsSupportedLocations;
   ParameterInfo itsConfigParameterInfo;
+#ifndef WITHOUT_AVI
+  // Message times of the avi collections for reading their temporal extents incrementally
+  AviMessageTimesCache itsAviMessageTimes;
+#endif
   Fmi::AtomicSharedPtr<EngineMetaData> itsMetaData;
 
 #ifndef WITHOUT_OBSERVATION
