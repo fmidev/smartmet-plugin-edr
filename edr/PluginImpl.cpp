@@ -17,6 +17,7 @@
 #include "State.h"
 #include "TimeSeriesQuery.h"
 #include "UtilityFunctions.h"
+#include <grid-content/dataServer/definition/ServiceResults.h>
 #include <boost/algorithm/string.hpp>
 #include <boost/thread.hpp>
 #include <engines/avi/Engine.h>
@@ -953,11 +954,15 @@ void PluginImpl::timeSeriesRequestHandler(Spine::Reactor& /* theReactor */,
 
     theResponse.setStatus(Spine::HTTP::Status::ok);
 
+    // A failed grid data request leaves the response without data that may still become
+    // readable (for example a grid file not mounted yet): clients must not keep it
+    const auto data_errors = DataServer::getDataErrorCount();
+
     timeSeriesQuery(state, request, theResponse);
 
     std::shared_ptr<Fmi::TimeFormatter> tformat(Fmi::TimeFormatter::create("http"));
 
-    if (expires_seconds == 0)
+    if (expires_seconds == 0 || DataServer::getDataErrorCount() != data_errors)
     {
       theResponse.setHeader("Cache-Control", "no-cache, must-revalidate");
       theResponse.setHeader("Pragma", "no-cache");
@@ -1070,13 +1075,17 @@ void PluginImpl::requestHandler(Spine::Reactor& /* theReactor */,
        request.removeParameter("level");
     }
 
+    // A failed grid data request leaves the response without data that may still become
+    // readable (for example a grid file not mounted yet): clients must not keep it
+    const auto data_errors = DataServer::getDataErrorCount();
+
     query(state, request, theResponse);  // may modify the status
 
     // Adding response headers
 
     std::shared_ptr<Fmi::TimeFormatter> tformat(Fmi::TimeFormatter::create("http"));
 
-    if (expires_seconds == 0)
+    if (expires_seconds == 0 || DataServer::getDataErrorCount() != data_errors)
     {
       theResponse.setHeader("Cache-Control", "no-cache, must-revalidate");  // HTTP/1.1
       theResponse.setHeader("Pragma", "no-cache");                          // HTTP/1.0
