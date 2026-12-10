@@ -229,7 +229,15 @@ std::unique_ptr<OGRGeometry> parse_wkt(const std::string& wkt, std::string& suff
   if (OGRGeometryFactory::createFromWkt(geometry_wkt.c_str(), nullptr, &geom) != OGRERR_NONE ||
       geom == nullptr)
     throw Fmi::Exception(BCP, "Failed to parse coordinates '" + wkt + "'");
-  return std::unique_ptr<OGRGeometry>(geom);
+  std::unique_ptr<OGRGeometry> ret(geom);
+  // Curved geometries are approximated by linear ones
+  if (ret->hasCurveGeometry())
+  {
+    ret.reset(ret->getLinearGeometry());
+    if (!ret)
+      throw Fmi::Exception(BCP, "Failed to linearize coordinates '" + wkt + "'");
+  }
+  return ret;
 }
 }  // namespace
 
