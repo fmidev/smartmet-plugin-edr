@@ -10,6 +10,7 @@
 #include "CollectionInfo.h"
 #include "EDRDefs.h"
 #include "ProducerParameters.h"
+#include <atomic>
 #include <boost/utility.hpp>
 #include <engines/gis/GeometryStorage.h>
 #include <grid-content/queryServer/definition/AliasFileCollection.h>
@@ -124,7 +125,7 @@ class Config : private boost::noncopyable
   bool enableConfigurationPolling() const { return itsEnableConfigurationPolling; }
 
   QueryServer::AliasFileCollection itsAliasFileCollection;
-  time_t itsLastAliasCheck = 0;
+  std::atomic<time_t> itsLastAliasCheck{0};  // the request threads check the alias files
 
   const AviCollections &getAviCollections() const { return itsAviCollections; }
   const Spine::OpenAPI::Settings &openAPISettings() const { return itsOpenAPISettings; }

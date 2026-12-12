@@ -271,12 +271,11 @@ CommonQuery::CommonQuery(const State& state, const Spine::HTTP::Request& req, Co
 {
   try
   {
+    // Only the thread which advances the check time checks the alias files for updates
     time_t tt = time(nullptr);
-    if ((config.itsLastAliasCheck + 10) < tt)
-    {
+    time_t last = config.itsLastAliasCheck.load();
+    if ((last + 10) < tt && config.itsLastAliasCheck.compare_exchange_strong(last, tt))
       config.itsAliasFileCollection.checkUpdates(false);
-      config.itsLastAliasCheck = tt;
-    }
     itsAliasFileCollectionPtr = &config.itsAliasFileCollection;
     maxdistance = config.defaultMaxDistance();
   }
