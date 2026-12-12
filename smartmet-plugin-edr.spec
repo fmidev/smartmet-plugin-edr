@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.11
+Version: 26.12.12
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -40,7 +40,7 @@ BuildRequires: smartmet-library-macgyver-devel >= 26.12.11
 BuildRequires: smartmet-library-grid-content-devel >= 26.12.10-1
 BuildRequires: smartmet-library-grid-files-devel >= 26.12.4
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
-BuildRequires: smartmet-library-gis-devel >= 26.12.3
+BuildRequires: smartmet-library-gis-devel >= 26.12.12
 BuildRequires: smartmet-library-timeseries-devel >= 26.12.3
 BuildRequires: smartmet-engine-avi-devel >= 26.12.3
 BuildRequires: smartmet-engine-geonames-devel >= 26.12.3-2
@@ -58,14 +58,14 @@ BuildRequires: smartmet-engine-grid-devel >= 26.12.4-2
 Conflicts: smartmet-engine-observation < 26.11.10
 Requires: %{smartmet_fmt}
 Requires: jsoncpp
-Requires: smartmet-library-gis >= 26.12.3
+Requires: smartmet-library-gis >= 26.12.12
 Requires: smartmet-library-locus >= 26.12.3
 Requires: smartmet-library-macgyver >= 26.12.11
 Requires: smartmet-library-newbase >= 26.12.3
 Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
 Requires: smartmet-library-timeseries >= 26.12.3
-Requires: smartmet-library-gis >= 26.12.3
+Requires: smartmet-library-gis >= 26.12.12
 Requires: smartmet-library-grid-content >= 26.12.10-1
 Requires: smartmet-library-grid-files >= 26.12.4
 Requires: smartmet-engine-avi >= 26.12.3
@@ -88,7 +88,7 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-test-db >= 26.10.7
 #TestRequires: smartmet-test-data >= 26.10.30
 #TestRequires: smartmet-library-grid-files-test >= 26.11.25
-#TestRequires: smartmet-library-gis >= 26.12.3
+#TestRequires: smartmet-library-gis >= 26.12.12
 #TestRequires: smartmet-library-grid-content >= 26.12.10-1
 #TestRequires: smartmet-library-grid-files >= 26.12.4
 #TestRequires: smartmet-engine-avi >= 26.12.3
@@ -129,6 +129,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-1.fmi
+- Invalid bbox, within and corridor-width values are reported as errors
+- Unknown path geometries are reported as errors
+
 * Fri Dec 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.11-1.fmi
 - WKT curved geometries are converted to linear ones
 
