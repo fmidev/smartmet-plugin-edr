@@ -497,9 +497,7 @@ std::vector<std::string> parseBBoxAndZ(
 
   try
   {
-    if (boost::algorithm::trim_copy(bbox).empty())
-      return {};
-
+    // A blank bbox is invalid too: the callers index the parts
     std::vector<std::string> parts;
     boost::algorithm::split(parts, bbox, boost::algorithm::is_any_of(","));
 

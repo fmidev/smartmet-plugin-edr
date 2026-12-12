@@ -1,0 +1,8 @@
+Status: 400
+Content-Type: application/problem+json
+
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "Invalid bbox parameter, format is bbox=lower left corner x,lower left corner y[,lower left corner z],upper right corner x,upper right corner y[,upper right corner z], e.g. bbox=19.4,59.6,31.6,70.1"
+}

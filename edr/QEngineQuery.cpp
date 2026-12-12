@@ -990,7 +990,10 @@ Spine::LocationList QEngineQuery::getLocationListForPath(const CommonQuery& theQ
 
     if (isWkt)
     {
-      OGRwkbGeometryType geomType = theQuery.wktGeometries.getGeometry(place)->getGeometryType();
+      const auto* geom = theQuery.wktGeometries.getGeometry(place);
+      if (geom == nullptr)
+        throw Fmi::Exception(BCP, "Geometry not found").addParameter("Name", place);
+      OGRwkbGeometryType geomType = geom->getGeometryType();
       if (geomType == wkbMultiLineString)
       {
         // OGRMultiLineString -> handle each LineString separately

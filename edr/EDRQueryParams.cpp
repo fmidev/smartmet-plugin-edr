@@ -1409,6 +1409,13 @@ void EDRQueryParams::parseWithin(std::string& coords)
     const auto* units_name =
         (itsEDRQuery.query_type == EDRQueryType::Corridor ? "width-units" : "within-units");
     auto radius = distance_in_km(Fmi::stod(within), within_units, units_name);
+    // Also rejects NaN, and widths too small to be printed as a radius (the radius is part of
+    // the name of the geometry)
+    if (!(radius >= 0.000001) || !std::isfinite(radius))
+      throw EDRException(std::string("Query parameter '") +
+                         (itsEDRQuery.query_type == EDRQueryType::Corridor ? "corridor-width"
+                                                                           : "within") +
+                         "' must be positive");
     coords += (":" + Fmi::to_string(radius));
   }
 
