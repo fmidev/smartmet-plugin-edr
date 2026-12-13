@@ -103,8 +103,9 @@ the `opendata.fmi.fi` service that can be used without an apikey. Most data is a
 available from this open service.
 
 If a request fails, the timeseries interface answers with an HTTP error status, such as
-400 Bad Request for an unknown producer or an invalid option, and the reason as plain text
-(`text/plain`), which is also given in the `X-TimeSeriesPlugin-Error` header.
+400 Bad Request for an unknown producer or an invalid option, or 503 Service Unavailable when
+a data source such as the observation database is temporarily unavailable, and the reason as
+plain text (`text/plain`), which is also given in the `X-TimeSeriesPlugin-Error` header.
 
 ## Producers
 

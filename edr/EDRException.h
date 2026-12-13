@@ -18,8 +18,9 @@ namespace EDR
 inline constexpr const char* HTTP_STATUS_PARAMETER = "HTTP status";
 
 // HTTP status for a caught exception. The innermost exception with an HTTP status parameter
-// decides, request limit errors are reported with 413, timeouts with 503. Others are 400,
-// since most of them are caused by invalid request parameters.
+// decides, request limit errors are reported with 413, timeouts and unavailable services such
+// as a lost database connection with 503. Others are 400, since most of them are caused by
+// invalid request parameters.
 int http_status(const Fmi::Exception& exception);
 
 }  // namespace EDR

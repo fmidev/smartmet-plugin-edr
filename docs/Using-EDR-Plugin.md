@@ -434,7 +434,8 @@ No Content; a query completely outside the extent is an error. Errors are report
 `application/problem+json` body containing `title`, `status` and
 `detail`. The status is 404 for unknown collections, instances, locations and query types, 406
 for unsupported Accept headers, 413 for requests exceeding the configured limits, 503 for
-timeouts and 400 for other invalid requests.
+timeouts and for a data source such as a database being temporarily unavailable, and 400 for
+other invalid requests.
 
 ## Locations listing
 

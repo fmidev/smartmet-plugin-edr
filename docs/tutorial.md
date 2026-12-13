@@ -508,9 +508,11 @@ Errors return an RFC 7807 problem details body (`PROBLEM_DETAIL_JSON` in
 characters of the message in `X-EDRPlugin-Error`. `http_status()` in `EDRException.cpp`
 takes the status from the exception chain: the `EDRException`, `EDRNotFound` etc. macros
 of `EDRException.h` give 400, 404, 406 or 413, a request limit error gives 413, a timeout
-503 and anything else 400. The TimeSeries interface answers with the message as
-`text/plain` and `X-TimeSeriesPlugin-Error`, 400 or 408 for a timeout. `format=debug` returns an HTML stack
-trace instead.
+or an exception marked with `Fmi::Exception::setServiceUnavailable()` (macgyver marks lost
+database connections so) 503 and anything else 400. The TimeSeries interface answers with the
+message as `text/plain` and `X-TimeSeriesPlugin-Error`, 503 for an unavailable service, 408 for
+a timeout and 400 otherwise. For an unavailable service the message is a generic one, the
+details are only logged. `format=debug` returns an HTML stack trace instead.
 
 Reloading: the admin request `edr:reload` (authenticated) and the optional
 `enable_configuration_polling` both call `Plugin::init` again, which constructs a new

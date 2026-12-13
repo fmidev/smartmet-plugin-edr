@@ -995,7 +995,9 @@ void PluginImpl::timeSeriesRequestHandler(Spine::Reactor& /* theReactor */,
     if (!Fmi::is_cancellation(ex))
       ex.printError();
 
-    std::string firstMessage = ex.what();
+    // The details of an unavailable service, such as database addresses, stay in the log
+    std::string firstMessage =
+        (ex.isServiceUnavailable() ? "Service temporarily unavailable" : ex.what());
     if (isdebug)
     {
       theResponse.setHeader("Content-Type", "text/html; charset=UTF-8");
@@ -1004,7 +1006,9 @@ void PluginImpl::timeSeriesRequestHandler(Spine::Reactor& /* theReactor */,
     }
     else
     {
-      if (firstMessage.find("timeout") != std::string::npos)
+      if (ex.isServiceUnavailable())
+        theResponse.setStatus(Spine::HTTP::Status::service_unavailable);
+      else if (firstMessage.find("timeout") != std::string::npos)
         theResponse.setStatus(Spine::HTTP::Status::request_timeout);
       else
         theResponse.setStatus(Spine::HTTP::Status::bad_request);
@@ -1120,7 +1124,9 @@ void PluginImpl::requestHandler(Spine::Reactor& /* theReactor */,
     if (!Fmi::is_cancellation(ex))
       ex.printError();
 
-    std::string firstMessage = ex.what();
+    // The details of an unavailable service, such as database addresses, stay in the log
+    std::string firstMessage =
+        (ex.isServiceUnavailable() ? "Service temporarily unavailable" : ex.what());
     if (isdebug)
     {
       // Delivering the exception information as HTTP content
@@ -2038,8 +2044,14 @@ void PluginImpl::handleProducer(const Spine::HTTP::Request& theRequest,
         // The first reason, e.g. an unknown parameter of the producer
         Fmi::Exception e = Fmi::Exception::Trace(BCP, "Listing the sensors failed");
         const auto* first = e.getFirstException();
-        send_problem(
-            theResponse, Spine::HTTP::Status::bad_request, first ? first->getWhat() : e.getWhat());
+        if (e.isServiceUnavailable())
+          send_problem(theResponse,
+                       Spine::HTTP::Status::service_unavailable,
+                       "Service temporarily unavailable");
+        else
+          send_problem(theResponse,
+                       Spine::HTTP::Status::bad_request,
+                       first ? first->getWhat() : e.getWhat());
         return;
       }
     }

@@ -45,7 +45,7 @@ int http_status(const Fmi::Exception& exception)
 
   if (status != 0)
     return status;
-  if (timeout)
+  if (timeout || exception.isServiceUnavailable())
     return 503;
   return 400;
 }
