@@ -1336,6 +1336,16 @@ Config::Config(const string &configfile)
     itsConfig.lookupValue("metadata_update_interval", itsMetaDataUpdateInterval);
     itsConfig.lookupValue("enable_configuration_polling", itsEnableConfigurationPolling);
 
+    // The default of the details option of metadata queries (BRAINSTORM-3408)
+    std::string metadata_details = "compact";
+    itsConfig.lookupValue("metadata_details", metadata_details);
+    if (metadata_details == "full")
+      itsFullMetaDataByDefault = true;
+    else if (metadata_details != "compact")
+      throw Fmi::Exception(BCP,
+                           "Invalid metadata_details setting '" + metadata_details +
+                               "', supported values are compact and full");
+
     // Obligatory settings
     itsDefaultLocaleName = itsConfig.lookup("locale").c_str();
     itsDefaultLanguage = itsConfig.lookup("language").c_str();

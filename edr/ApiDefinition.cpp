@@ -332,6 +332,7 @@ void add_edr_parameters(OA::Document& doc,
                         const std::vector<std::string>& crs_values,
                         const std::vector<std::string>& precision_values,
                         const std::string& default_precision,
+                        bool full_metadata_by_default,
                         std::size_t maxEnum)
 {
   using OA::parameter;
@@ -616,7 +617,7 @@ void add_edr_parameters(OA::Document& doc,
       extension(parameter(
           "lang", "query", "Language of the location names and metadata", stringSchema())));
   JsonValue details = OA::enumSchema({"compact", "full"}, 10);
-  details["default"] = "compact";
+  details["default"] = full_metadata_by_default ? "full" : "compact";
   doc.addComponent(
       "parameters",
       "details",
@@ -1374,8 +1375,13 @@ Spine::OpenAPI::Document edr(const Config& config, const EngineMetaData& metadat
     std::vector<std::string> precision_values;
     for (const auto& item : config.allPrecisions())
       precision_values.push_back(item.first);
-    add_edr_parameters(
-        doc, collections, crs_values, precision_values, config.defaultPrecision(), max_enum);
+    add_edr_parameters(doc,
+                       collections,
+                       crs_values,
+                       precision_values,
+                       config.defaultPrecision(),
+                       config.fullMetaDataByDefault(),
+                       max_enum);
 
     doc.addCoreOperations(TAG_CAPABILITIES, JsonValue());
 

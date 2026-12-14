@@ -255,6 +255,8 @@ the `instances` link only appears when a collection has more than one origin tim
 title, description, `coords`, output formats and `crs_details` with the WKT of each CRS
 in every query's `variables`, every parameter name in `keywords`, all observed property
 ids and instance titles of the form `Origintime: ... Starttime: ... Endtime: ...`.
+The `metadata_details` setting (`Config::fullMetaDataByDefault`) chooses which form is
+the default.
 
 `/locations` renders a GeoJSON FeatureCollection with one feature per known location,
 including its temporal validity where available. Observation stations with a WIGOS

@@ -97,7 +97,7 @@ class EDRQueryParams
   void parseItemsQuery(const EDRMetaData& emd, const Config& config);
   bool parseDocumentQuery(const std::string& resource, const Config& config);
   void checkQueryType(const std::string& invalid_query_type, const Config& config) const;
-  void parseMetaDataQueryOptions();
+  void parseMetaDataQueryOptions(const Config& config);
   void parseCRS(const Config& config, const EDRMetaData& emd);
   void parseLocationOptions(const EDRMetaData& emd);
   void parseOutputFormat(const Config& config, const EDRMetaData& emd);

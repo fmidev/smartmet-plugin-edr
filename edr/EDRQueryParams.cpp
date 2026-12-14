@@ -520,14 +520,16 @@ void EDRQueryParams::checkQueryType(const std::string& invalid_query_type,
  */
 // ----------------------------------------------------------------------
 
-void EDRQueryParams::parseMetaDataQueryOptions()
+void EDRQueryParams::parseMetaDataQueryOptions(const Config& config)
 {
   if (itsEDRQuery.query_type == EDRQueryType::Locations)
     parseLimitAndOffset();
 
-  // The collection metadata is compact by default, details=full gives the verbose metadata
-  // of earlier versions (BRAINSTORM-3408)
-  auto details = Spine::optional_string(req.getParameter("details"), "compact");
+  // The collection metadata is compact unless the metadata_details setting makes the verbose
+  // metadata of earlier versions the default; the details option chooses either form
+  // (BRAINSTORM-3408)
+  auto details = Spine::optional_string(req.getParameter("details"),
+                                        config.fullMetaDataByDefault() ? "full" : "compact");
   if (details == "full")
     itsEDRQuery.full_metadata = true;
   else if (details != "compact")
@@ -790,7 +792,7 @@ EDRQueryParams::EDRQueryParams(const State& state,
     // If meta data query return from here
     if (itsEDRQuery.query_id != EDRQueryId::DataQuery)
     {
-      parseMetaDataQueryOptions();
+      parseMetaDataQueryOptions(config);
       return;
     }
 

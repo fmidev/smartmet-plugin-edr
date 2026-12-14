@@ -134,6 +134,8 @@ class Config : private boost::noncopyable
   const ProducerParameters &getProducerParameters() const { return itsProducerParameters; }
 
   bool getPretty() const { return itsPretty; }
+  // Is the collection metadata full by default (metadata_details = "full")
+  bool fullMetaDataByDefault() const { return itsFullMetaDataByDefault; }
 
   // Supported CRSs in addition to CRS84 (crs setting)
   const CRSRegistry &getCRSRegistry() const { return itsCRSRegistry; }
@@ -175,6 +177,7 @@ class Config : private boost::noncopyable
   Precisions itsPrecisions;
 
   bool itsPretty = false;
+  bool itsFullMetaDataByDefault = false;  // details=compact is the default
 
   std::map<std::string, Engine::Gis::postgis_identifier> postgis_identifiers;
   std::string itsDefaultPostGISIdentifierKey;

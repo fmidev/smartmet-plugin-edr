@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.12
-Release: 3%{?dist}.fmi
+Version: 26.12.14
+Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -129,6 +129,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Mon Dec 14 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.14-1.fmi
+- Added the metadata_details setting ("compact" or "full") for choosing the default of the details option of metadata queries
+
 * Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-3.fmi
 - Rebuilt against grid-files 26.12.12 (ABI change)
 

@@ -17,6 +17,7 @@ This page describes more indepth EDR API
 - [Parameter info](#parameter-info)
 - [Coordinate reference systems](#coordinate-reference-systems)
 - [URL, language](#url-language)
+- [Metadata details](#metadata-details)
 - [Metadata updates](#metadata-updates)
 - [Observation period](#observation-period)
 - [Request limits](#request-limits)
@@ -348,6 +349,19 @@ language      = "fi";
 ```
 
 Effect of language setting can be seen in EDR metadata title and description fields of collections and parameters. Unfortunately, the language support is currently not comprehensive. Only the observation engine offers translations for parameters. Information about parameters can be added to the configuration file, in which case different language versions are also supported.
+
+# Metadata details
+
+```
+metadata_details = "compact";   // "compact" (default) or "full"
+```
+
+The setting chooses the default of the `details` request parameter of the metadata queries.
+The collection metadata is compact by default; `"full"` makes the verbose metadata of earlier
+versions the default, for example while the clients of a server are being updated. A request
+can always choose either form with `details=compact` or `details=full`, and the API
+definition (`/edr/api`) advertises the configured default. See [Compact and full
+metadata](Using-EDR-Plugin.md#compact-and-full-metadata).
 
 # Metadata updates
 
