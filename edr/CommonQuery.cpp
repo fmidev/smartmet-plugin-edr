@@ -391,7 +391,9 @@ void CommonQuery::commonInit(const State& state,
 
     debug = Spine::optional_bool(req.getParameter("debug"), false);
 
-    timezone = Spine::optional_string(req.getParameter("tz"), default_timezone);
+    // Client aliases (local, utctime) are replaced here, engines see only canonical names
+    timezone = Fmi::TimeZones::canonical_name(
+        Spine::optional_string(req.getParameter("tz"), default_timezone));
     if (timezone != default_timezone && !boost::iequals(timezone, "utc") &&
         !state.getTimeZones().is_region(timezone))
       throw EDRException("Unknown time zone '" + timezone + "'");
