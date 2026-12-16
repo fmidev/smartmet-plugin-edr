@@ -849,6 +849,34 @@ void prepareTimeRangeQuery(QueryServer::Query& gridQuery,
   }
 }
 
+// Are fixed times of the day or a fixed timestep requested?
+bool hasFixedTimesteps(const TS::TimeSeriesGeneratorOptions& toptions)
+{
+  if (toptions.mode == TS::TimeSeriesGeneratorOptions::FixedTimes)
+    return !toptions.timeList.empty();
+  return (toptions.mode == TS::TimeSeriesGeneratorOptions::TimeSteps &&
+          (!toptions.timeStep || *toptions.timeStep != 0));
+}
+
+// Generate the valid timesteps of a time-step request with fixed timesteps. The timesteps are the
+// same as for the other data sources: they follow the local time also when the daylight saving
+// time changes during the request, and the requested number of timesteps is counted from the
+// selected days and times of the day.
+void generateFixedTimesteps(QueryServer::Query& gridQuery,
+                            const CommonQuery& masterquery,
+                            const Fmi::TimeZonePtr& tz,
+                            const Fmi::LocalDateTime& latestTime,
+                            const Fmi::LocalDateTime& startTime,
+                            const TS::RequestLimits& limits)
+{
+  // The times already fetched by the previous producer of a request sequence are skipped
+  const bool continuesPrevious = (latestTime != startTime);
+
+  for (const auto& t : TS::TimeSeriesGenerator::generate(masterquery.toptions, tz, limits.maxtimes))
+    if (!continuesPrevious || t > latestTime)
+      gridQuery.mForecastTimeList.insert(toTimeT(t.utc_time()));
+}
+
 // Should timestep s be in the time-step request?
 bool acceptTimestep(const CommonQuery& masterquery,
                     const Fmi::DateTime& s,
@@ -885,7 +913,9 @@ bool acceptTimestep(const CommonQuery& masterquery,
   return additionOk;
 }
 
-// Generate the valid timesteps of a time-step request
+// Generate the valid timesteps of a time-step request whose times cannot be generated without
+// the data: the days of the data times or of a time range depending on the data are selected
+// with an hourly (or the requested) timestep.
 void generateTimesteps(QueryServer::Query& gridQuery,
                        const CommonQuery& masterquery,
                        const Fmi::LocalDateTime& grid_startTime,
@@ -912,11 +942,13 @@ void generateTimesteps(QueryServer::Query& gridQuery,
   }
 
   if (!masterquery.toptions.timeList.empty())
-  {
     step = 60;
-    if (masterquery.toptions.timeSteps && *masterquery.toptions.timeSteps > 0)
-      e = s + Fmi::Hours(10 * 365 * 24);
-  }
+
+  // The requested number of timesteps is counted from the selected days and times, which are
+  // sparser than the timestep
+  if ((!masterquery.toptions.timeList.empty() || !masterquery.toptions.days.empty()) &&
+      masterquery.toptions.timeSteps && *masterquery.toptions.timeSteps > 0)
+    e = s + Fmi::Hours(10 * 365 * 24);
 
   uint stepCount = 0;
   while (s <= e)
@@ -1036,6 +1068,8 @@ void GridInterface::prepareQueryTimes(QueryServer::Query& gridQuery,
             (latestTime != startTime ? latestTimeUTC : Fmi::DateTime::NOT_A_DATE_TIME)))
       return;
 
+    const auto& toptions = masterquery.toptions;
+
     if (latestTime != startTime)
       grid_startTime = latestTime;
 
@@ -1055,9 +1089,15 @@ void GridInterface::prepareQueryTimes(QueryServer::Query& gridQuery,
                             grid_startTime,
                             grid_endTime);
     }
-    else
+    else if (hasFixedTimesteps(toptions) && !toptions.startTimeData && !toptions.endTimeData)
     {
       // This is a time-step request, which means that we should generate valid timesteps
+
+      generateFixedTimesteps(gridQuery, masterquery, tz, latestTime, startTime, itsRequestLimits);
+    }
+    else
+    {
+      // The days of a request whose times depend on the data are selected with fixed timesteps
 
       generateTimesteps(gridQuery,
                         masterquery,
