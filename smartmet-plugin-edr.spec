@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.14
+Version: 26.12.16
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -129,6 +129,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Wed Dec 16 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.16-1.fmi
+- Replace the time zone aliases local and utctime when parameter tz is provided
+
 * Mon Dec 14 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.14-1.fmi
 - Added the metadata_details setting ("compact" or "full") for choosing the default of the details option of metadata queries
 
