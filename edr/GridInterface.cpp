@@ -798,6 +798,7 @@ void prepareTimeRangeQuery(QueryServer::Query& gridQuery,
                            uint step,
                            bool daylightSavingEnds,
                            bool continuesPrevious,
+                           bool endIsStart,
                            Fmi::LocalDateTime& grid_startTime,
                            Fmi::LocalDateTime& grid_endTime)
 {
@@ -873,7 +874,11 @@ void prepareTimeRangeQuery(QueryServer::Query& gridQuery,
       gridQuery.mMaxParameterValues++;
 
     gridQuery.mTimesteps = gridQuery.mMaxParameterValues;
-    if (grid_startTime == grid_endTime)
+
+    // The requested number of the times of the data has no end time. Note that the start time
+    // of the query may have been rounded up, or moved to the last time of the previous producer
+    // of a request sequence.
+    if (endIsStart)
       grid_endTime = y2100;  // "21000101T000000"
   }
 }
@@ -1138,6 +1143,7 @@ void GridInterface::prepareQueryTimes(QueryServer::Query& gridQuery,
                             step,
                             daylightSavingEnds,
                             latestTime != startTime,
+                            startTime == endTime,
                             grid_startTime,
                             grid_endTime);
     }
