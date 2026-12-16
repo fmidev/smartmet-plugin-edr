@@ -36,7 +36,7 @@ BuildRequires: libzip-devel
 BuildRequires: jsoncpp-devel >= 1.8.4
 BuildRequires: smartmet-library-spine-devel >= 26.12.3
 BuildRequires: smartmet-library-locus-devel >= 26.12.3
-BuildRequires: smartmet-library-macgyver-devel >= 26.12.11
+BuildRequires: smartmet-library-macgyver-devel >= 26.12.15
 BuildRequires: smartmet-library-grid-content-devel >= 26.12.12
 BuildRequires: smartmet-library-grid-files-devel >= 26.12.12
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
@@ -60,7 +60,7 @@ Requires: %{smartmet_fmt}
 Requires: jsoncpp
 Requires: smartmet-library-gis >= 26.12.12
 Requires: smartmet-library-locus >= 26.12.3
-Requires: smartmet-library-macgyver >= 26.12.11
+Requires: smartmet-library-macgyver >= 26.12.15
 Requires: smartmet-library-newbase >= 26.12.3
 Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
