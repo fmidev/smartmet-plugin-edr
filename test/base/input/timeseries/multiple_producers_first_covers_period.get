@@ -1,0 +1,1 @@
+GET /timeseries?producer=pal_skandinavia;ecmwf_eurooppa_pinta&place=Helsinki&tz=utc&starttime=200808050300&timestep=180&endtime=200808050900&param=utctime,Temperature,model&precision=double HTTP/1.0
