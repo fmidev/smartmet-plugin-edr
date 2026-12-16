@@ -584,6 +584,32 @@ bool GridInterface::prepareDataIndependentQueryTimes(QueryServer::Query& gridQue
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Remove the query times after the last valid time of the producer's data
+ */
+// ----------------------------------------------------------------------
+
+void GridInterface::limitQueryTimesToData(QueryServer::Query& gridQuery,
+                                          const AreaProducers& areaproducers)
+{
+  FUNCTION_TRACE
+  try
+  {
+    auto dataTimes = getGenerationDataTimes(gridQuery, areaproducers);
+    if (!dataTimes || dataTimes->empty())
+      return;
+
+    const auto lastDataTime = toTimeT(*std::max_element(dataTimes->begin(), dataTimes->end()));
+    auto& times = gridQuery.mForecastTimeList;
+    times.erase(times.upper_bound(lastDataTime), times.end());
+  }
+  catch (...)
+  {
+    throw Fmi::Exception(BCP, "Operation failed!", nullptr);
+  }
+}
+
+// ----------------------------------------------------------------------
+/*!
  * \brief Set the query times by generating them from the valid times of the producer's data
  *
  * The times are generated from the valid times of the producer's generations just like the
@@ -1152,6 +1178,12 @@ void GridInterface::prepareQueryTimes(QueryServer::Query& gridQuery,
       // This is a time-step request, which means that we should generate valid timesteps
 
       generateFixedTimesteps(gridQuery, masterquery, tz, latestTime, startTime, itsRequestLimits);
+
+      // The time series ends at the last time of the data if another producer continues it.
+      // Otherwise the rest of the timesteps would be returned without values, and the next
+      // producer would have nothing to continue from.
+      if (masterquery.hasLaterProducers)
+        limitQueryTimesToData(gridQuery, areaproducers);
     }
     else
     {

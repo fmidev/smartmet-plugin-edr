@@ -125,6 +125,9 @@ class GridInterface
                         const CommonQuery& masterquery,const AreaProducers& areaproducers,
                         const Fmi::TimeZonePtr& tz,const Fmi::DateTime& latestTimeUTC);
 
+      void            limitQueryTimesToData(QueryServer::Query& gridQuery,
+                        const AreaProducers& areaproducers);
+
       bool            prepareGeneratedQueryTimes(QueryServer::Query& gridQuery,
                         const CommonQuery& masterquery,const AreaProducers& areaproducers,
                         const Fmi::TimeZonePtr& tz,const Fmi::DateTime& latestTimeUTC);

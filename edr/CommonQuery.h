@@ -95,6 +95,9 @@ class CommonQuery : public ObsQueryParams
   std::string crs;
 
   Fmi::DateTime latestTimestep;
+  // True if the producers being processed are followed by other producers in time (producer=a;b),
+  // which continue the time series from the last time of the data
+  bool hasLaterProducers = false;
   std::optional<Fmi::DateTime> origintime;
 
   TimeProducers timeproducers;

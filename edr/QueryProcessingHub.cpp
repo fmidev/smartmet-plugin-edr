@@ -1184,6 +1184,7 @@ std::shared_ptr<std::string> QueryProcessingHub::processQuery(
       q.timeproducers.clear();  // not used
       // set latestTimestep for the query
       q.latestTimestep = latestTimestep;
+      q.hasLaterProducers = (producer_group + 1 < masterquery.timeproducers.size());
 
       if (producer_group != 0)
         q.toptions.startTimeUTC = startTimeUTC;
@@ -1317,6 +1318,7 @@ std::shared_ptr<std::string> QueryProcessingHub::processQuery(
       TimeSeriesQuery q = masterquery;
       q.timeproducers.clear();
       q.latestTimestep = latestTimestep;
+      q.hasLaterProducers = (producer_group + 1 < masterquery.timeproducers.size());
 
       if (producer_group != 0)
         q.toptions.startTimeUTC = startTimeUTC;
