@@ -1,0 +1,1 @@
+GET /timeseries?format=ascii&producer=pal_skandinavia&starttime=200808050600&timesteps=1&x=24.941723&y=60.168912&crs=EPSG:4326&param=lon,lat HTTP/1.0

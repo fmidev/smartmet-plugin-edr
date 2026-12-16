@@ -14,6 +14,7 @@
 #include <engines/grid/Engine.h>
 #include <engines/observation/ExternalAndMobileProducerId.h>
 #include <engines/querydata/Engine.h>
+#include <fmt/format.h>
 #include <gis/CoordinateTransformation.h>
 #include <gis/SpatialReference.h>
 #include <grid-content/queryServer/definition/AliasFileCollection.h>
@@ -28,7 +29,6 @@
 #include <macgyver/TimeFormatter.h>
 #include <macgyver/TimeParser.h>
 #include <macgyver/TimeZones.h>
-#include <newbase/NFmiGlobals.h>
 #include <spine/Convenience.h>
 #include <spine/HTTP.h>
 #include <spine/Parameter.h>
@@ -349,20 +349,24 @@ void CommonQuery::commonInit(const State& state,
       loptions = std::make_shared<Engine::Geonames::LocationOptions>(
           state.getGeoEngine().parseLocations(req));
 
-      auto lon_coord = Spine::optional_double(req.getParameter("x"), kFloatMissing);
-      auto lat_coord = Spine::optional_double(req.getParameter("y"), kFloatMissing);
+      // A point in the coordinates of the given coordinate reference system. Any coordinate is
+      // valid, hence the options must not be recognized from a special value.
+      const auto x_coord = req.getParameter("x");
+      const auto y_coord = req.getParameter("y");
       auto source_crs = Spine::optional_string(req.getParameter("crs"), "");
 
-      if (lon_coord != kFloatMissing && lat_coord != kFloatMissing && !source_crs.empty())
+      if (x_coord && y_coord && !source_crs.empty())
       {
-        if (source_crs != "ESPG:4326")
+        auto lon_coord = Spine::optional_double(x_coord, 0);
+        auto lat_coord = Spine::optional_double(y_coord, 0);
+        if (!boost::algorithm::iequals(source_crs, "EPSG:4326"))
         {
           Fmi::CoordinateTransformation transformation(source_crs, "WGS84");
           transformation.transform(lon_coord, lat_coord);
         }
+        // The coordinates must be passed on with their full precision
         auto tmpReq = req;
-        tmpReq.addParameter("lonlat",
-                            (Fmi::to_string(lon_coord) + "," + Fmi::to_string(lat_coord)));
+        tmpReq.addParameter("lonlat", fmt::format("{},{}", lon_coord, lat_coord));
         loptions = std::make_shared<Engine::Geonames::LocationOptions>(
             state.getGeoEngine().parseLocations(tmpReq));
       }
