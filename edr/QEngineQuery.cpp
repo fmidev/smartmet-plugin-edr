@@ -441,7 +441,10 @@ std::vector<std::string> QEngineQuery::processQEngineQuery(const State& state,
     // first timestep is here in utc
     Fmi::DateTime first_timestep = masterquery.latestTimestep;
 
-    bool firstProducer = outputData.empty();
+    // The next producer of a producer sequence continues after the last timestep of the previous
+    // producers. If they had no data for the requested period, there is no such timestep, and
+    // the time series starts from the requested start time.
+    bool firstProducer = (TS::number_of_elements(outputData) == 0);
 
     std::vector<std::string> no_data_locations;
     std::set<std::string> processed_locations;
