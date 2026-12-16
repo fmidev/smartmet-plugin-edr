@@ -574,11 +574,40 @@ bool GridInterface::prepareDataIndependentQueryTimes(QueryServer::Query& gridQue
     if (!is_data_independent_query(masterquery.poptions.parameters()))
       return false;
 
+    return prepareGeneratedQueryTimes(gridQuery, masterquery, areaproducers, tz, latestTimeUTC);
+  }
+  catch (...)
+  {
+    throw Fmi::Exception(BCP, "Operation failed!", nullptr);
+  }
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Set the query times by generating them from the valid times of the producer's data
+ *
+ * The times are generated from the valid times of the producer's generations just like the
+ * other data sources generate them from the times of their data, and the parameters are
+ * requested at those explicit time steps.
+ *
+ * \return True if the query times were set
+ */
+// ----------------------------------------------------------------------
+
+bool GridInterface::prepareGeneratedQueryTimes(QueryServer::Query& gridQuery,
+                                               const CommonQuery& masterquery,
+                                               const AreaProducers& areaproducers,
+                                               const Fmi::TimeZonePtr& tz,
+                                               const Fmi::DateTime& latestTimeUTC)
+{
+  FUNCTION_TRACE
+  try
+  {
     auto dataTimes = getGenerationDataTimes(gridQuery, areaproducers);
     if (!dataTimes)
       return false;
 
-    auto options = toptions;
+    auto options = masterquery.toptions;
     options.setDataTimes(dataTimes);
 
     // Skip the times already fetched by the previous producer in a request sequence
@@ -858,6 +887,18 @@ bool hasFixedTimesteps(const TS::TimeSeriesGeneratorOptions& toptions)
           (!toptions.timeStep || *toptions.timeStep != 0));
 }
 
+// Do the requested timesteps have to be generated from the times of the data? The QueryServer
+// can select the times of the data in a time range, but it does not select days from them, and
+// it counts the fixed timesteps of a time range depending on the data from the first time of
+// the data instead of the beginning of the day, and not at all for the fixed times of the day.
+bool hasDataDependentTimesteps(const TS::TimeSeriesGeneratorOptions& toptions)
+{
+  if (toptions.mode == TS::TimeSeriesGeneratorOptions::DataTimes ||
+      toptions.mode == TS::TimeSeriesGeneratorOptions::GraphTimes)
+    return !toptions.days.empty();
+  return (toptions.startTimeData || toptions.endTimeData) && hasFixedTimesteps(toptions);
+}
+
 // Generate the valid timesteps of a time-step request with fixed timesteps. The timesteps are the
 // same as for the other data sources: they follow the local time also when the daylight saving
 // time changes during the request, and the requested number of timesteps is counted from the
@@ -1069,6 +1110,17 @@ void GridInterface::prepareQueryTimes(QueryServer::Query& gridQuery,
       return;
 
     const auto& toptions = masterquery.toptions;
+
+    // Fixed timesteps of a time range depending on the data, and days selected from the times
+    // of the data. The request is processed as before if the times of the data are not known.
+    if (hasDataDependentTimesteps(toptions) &&
+        prepareGeneratedQueryTimes(
+            gridQuery,
+            masterquery,
+            areaproducers,
+            tz,
+            (latestTime != startTime ? latestTimeUTC : Fmi::DateTime::NOT_A_DATE_TIME)))
+      return;
 
     if (latestTime != startTime)
       grid_startTime = latestTime;

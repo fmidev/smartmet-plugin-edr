@@ -1,0 +1,1 @@
+GET /timeseries?producer=tosummertime&place=Helsinki&tz=utc&starttime=data&endtime=data&hour=12&param=utctime,Temperature&precision=double HTTP/1.0
