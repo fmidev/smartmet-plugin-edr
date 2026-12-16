@@ -1706,7 +1706,9 @@ void EDRQueryParams::parseLocations(const EDRMetaData& emd, std::string& coords)
       for (const auto& item : *emd.locations)
       {
         const auto& info = item.second;
-        points += Fmi::to_string(info.longitude) + " " + Fmi::to_string(info.latitude) + ",";
+        // The coordinates with their full precision, Fmi::to_string would round them to six
+        // significant digits
+        points += fmt::format("{} {},", info.longitude, info.latitude);
         lon_min = std::min(lon_min, info.longitude);
         lon_max = std::max(lon_max, info.longitude);
         lat_min = std::min(lat_min, info.latitude);
@@ -1784,8 +1786,7 @@ void EDRQueryParams::parseLocations(const EDRMetaData& emd, std::string& coords)
       // path in QEngineQuery.cpp - same trick as the location_id == "all" -> Area conversion
       // above.
       itsEDRQuery.query_type = EDRQueryType::Position;
-      coords = "POINT(" + Fmi::to_string(location_info.longitude) + " " +
-              Fmi::to_string(location_info.latitude) + ")";
+      coords = fmt::format("POINT({} {})", location_info.longitude, location_info.latitude);
       parseCoords(emd, coords);
     }
     else
