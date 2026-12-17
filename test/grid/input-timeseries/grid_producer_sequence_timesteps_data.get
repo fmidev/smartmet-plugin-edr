@@ -1,0 +1,1 @@
+GET /timeseries?producer=hirlam;pal2&places=Helsinki&maxdistance=15000&tz=utc&starttime=201303200300&timestep=data&timesteps=8&param=utctime,t2m,model&precision=double HTTP/1.0

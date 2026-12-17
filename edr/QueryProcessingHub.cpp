@@ -75,6 +75,123 @@ namespace EDR
 {
 namespace
 {
+// ----------------------------------------------------------------------
+/*!
+ * \brief The number of timesteps the producers of a producer sequence may return in all
+ *
+ * Returns nothing if the number of timesteps is not limited.
+ */
+// ----------------------------------------------------------------------
+
+std::optional<std::size_t> requested_timesteps(const TS::TimeSeriesGeneratorOptions& toptions)
+{
+  if (toptions.timeSteps && *toptions.timeSteps > 0)
+    return *toptions.timeSteps;
+  return {};
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Limit a time series to its first times
+ *
+ * The time series of a parameter contains the times of each level in turn.
+ *
+ * \return The shorter time series, or nothing if the time series has no more times
+ */
+// ----------------------------------------------------------------------
+
+std::optional<TS::TimeSeries> limit_times(const TS::TimeSeries& ts,
+                                          std::size_t maxTimes,
+                                          std::size_t& numberOfTimes)
+{
+  std::set<Fmi::LocalDateTime> times;
+  for (const auto& tv : ts)
+    times.insert(tv.time);
+
+  numberOfTimes = std::min(times.size(), maxTimes);
+  if (times.size() <= maxTimes)
+    return {};
+
+  const auto& lastTime = *std::next(times.begin(), static_cast<std::ptrdiff_t>(maxTimes) - 1);
+  TS::TimeSeries shorter;
+  for (const auto& tv : ts)
+    if (!(lastTime < tv.time))
+      shorter.push_back(tv);
+  return shorter;
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Limit the output of the locations from the given one onwards to the given number of
+ *        timesteps
+ *
+ * The time series are replaced by shorter copies, since they may be shared.
+ *
+ * \return The largest number of timesteps of the time series
+ */
+// ----------------------------------------------------------------------
+
+std::size_t limit_timesteps(TS::OutputData& outputData,
+                            std::size_t firstLocation,
+                            std::size_t maxTimesteps)
+{
+  std::size_t ret = 0;
+
+  auto limit = [&](const TS::TimeSeries& ts) -> std::optional<TS::TimeSeries>
+  {
+    std::size_t numberOfTimes = 0;
+    auto shorter = limit_times(ts, maxTimesteps, numberOfTimes);
+    ret = std::max(ret, numberOfTimes);
+    return shorter;
+  };
+
+  for (std::size_t i = firstLocation; i < outputData.size(); i++)
+  {
+    for (auto& tsdata : outputData[i].second)
+    {
+      if (auto* ts = std::get_if<TS::TimeSeriesPtr>(&tsdata))
+      {
+        if (*ts)
+          if (auto shorter = limit(**ts))
+            *ts = std::make_shared<TS::TimeSeries>(std::move(*shorter));
+      }
+      else if (auto* tsv = std::get_if<TS::TimeSeriesVectorPtr>(&tsdata))
+      {
+        if (*tsv)
+        {
+          auto copy = std::make_shared<TS::TimeSeriesVector>(**tsv);
+          bool changed = false;
+          for (auto& series : *copy)
+            if (auto shorter = limit(series))
+            {
+              series = std::move(*shorter);
+              changed = true;
+            }
+          if (changed)
+            *tsv = copy;
+        }
+      }
+      else if (auto* tsg = std::get_if<TS::TimeSeriesGroupPtr>(&tsdata))
+      {
+        if (*tsg)
+        {
+          auto copy = std::make_shared<TS::TimeSeriesGroup>(**tsg);
+          bool changed = false;
+          for (auto& llts : *copy)
+            if (auto shorter = limit(llts.timeseries))
+            {
+              llts.timeseries = std::move(*shorter);
+              changed = true;
+            }
+          if (changed)
+            *tsg = copy;
+        }
+      }
+    }
+  }
+  return ret;
+}
+
 // Grid queries expand each requested (parameter,level) pair into its own Spine::Parameter.
 // Some of those combinations may turn out to have no data at all (e.g. a level implied by the
 // collection's vertical extent that the requested parameter is not actually defined on) -
@@ -1189,9 +1306,18 @@ std::shared_ptr<std::string> QueryProcessingHub::processQuery(
 
     std::vector<std::string> no_data_locations;
 
+    // With timesteps=N the producers of a producer sequence return N timesteps in all. The later
+    // producers continue after the last timestep of the earlier ones and would each return up to
+    // N timesteps.
+    auto remainingTimesteps = requested_timesteps(masterquery.toptions);
+
     std::size_t producer_group = 0;
     for (const AreaProducers& areaproducers : masterquery.timeproducers)
     {
+      if (remainingTimesteps && *remainingTimesteps == 0)
+        break;
+
+      const auto firstLocation = outputData.size();
       Query q = masterquery;
 
       q.timeproducers.clear();  // not used
@@ -1236,6 +1362,8 @@ std::shared_ptr<std::string> QueryProcessingHub::processQuery(
       // get the latestTimestep from previous query
       latestTimestep = q.latestTimestep;
       startTimeUTC = q.toptions.startTimeUTC;
+      if (remainingTimesteps)
+        *remainingTimesteps -= limit_timesteps(outputData, firstLocation, *remainingTimesteps);
       // q is a per-producer-group copy of masterquery (see 'Query q = masterquery' above); grid
       // queries record (parameter,level) combinations with no data on q, not on masterquery, so
       // merge them back, otherwise effective_query_parameters() below never sees them.
@@ -1325,9 +1453,18 @@ std::shared_ptr<std::string> QueryProcessingHub::processQuery(
 
     std::vector<std::string> no_data_locations;
 
+    // With timesteps=N the producers of a producer sequence return N timesteps in all. The later
+    // producers continue after the last timestep of the earlier ones and would each return up to
+    // N timesteps.
+    auto remainingTimesteps = requested_timesteps(masterquery.toptions);
+
     std::size_t producer_group = 0;
     for (const AreaProducers& areaproducers : masterquery.timeproducers)
     {
+      if (remainingTimesteps && *remainingTimesteps == 0)
+        break;
+
+      const auto firstLocation = outputData.size();
       TimeSeriesQuery q = masterquery;
       q.timeproducers.clear();
       q.latestTimestep = latestTimestep;
@@ -1368,6 +1505,8 @@ std::shared_ptr<std::string> QueryProcessingHub::processQuery(
 
       latestTimestep = q.latestTimestep;
       startTimeUTC = q.toptions.startTimeUTC;
+      if (remainingTimesteps)
+        *remainingTimesteps -= limit_timesteps(outputData, firstLocation, *remainingTimesteps);
       ++producer_group;
     }
 
