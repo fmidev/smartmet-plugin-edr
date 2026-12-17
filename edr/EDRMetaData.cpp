@@ -25,6 +25,7 @@
 #include <grid-files/common/Typedefs.h>
 #include <grid-files/grib1/GridDefinition.h>
 #include <grid-files/grib2/GridDefinition.h>
+#include <grid-files/grib2/GridEnvelope.h>
 #include <grid-files/identification/GridDef.h>
 #include <macgyver/AnsiEscapeCodes.h>
 #include <macgyver/Exception.h>
@@ -1744,6 +1745,35 @@ CRSInfoPtr grid_native_crs(int geometryId)
   CPLFree(str);
   return make_native_crs(proj);
 }
+
+// The envelope of the edges of the grid, and of the pole in it, instead of the given envelope
+// of the corners. A grid crossing the antimeridian gets minx > maxx, as in OGC API - Common.
+void grid_envelope(int geometryId, double& west, double& south, double& east, double& north)
+{
+  const auto def = Identification::gridDef.getGrib2DefinitionByGeometryId(geometryId);
+  if (!def)
+    return;
+
+  double w = 0;
+  double s = 0;
+  double e = 0;
+  double n = 0;
+  if (!GRIB2::getGridLatLonEnvelope(*def, w, s, e, n))
+    return;
+
+  if (e - w >= 359)
+  {
+    w = -180;
+    e = 180;
+  }
+  else if (e > 180)
+    e -= 360;
+
+  west = w;
+  south = s;
+  east = e;
+  north = n;
+}
 }  // namespace
 
 EDRProducerMetaData get_edr_metadata_grid(const Engine::Grid::Engine &gEngine,
@@ -1807,16 +1837,24 @@ EDRProducerMetaData get_edr_metadata_grid(const Engine::Grid::Engine &gEngine,
       }
       // The latitudes from all the corners: grids scanned from north to south have their
       // "bottom" corners in the north
+      double south = std::min({gmd.latlon_bottomLeft.y(),
+                               gmd.latlon_bottomRight.y(),
+                               gmd.latlon_topLeft.y(),
+                               gmd.latlon_topRight.y()});
+      double north = std::max({gmd.latlon_bottomLeft.y(),
+                               gmd.latlon_bottomRight.y(),
+                               gmd.latlon_topLeft.y(),
+                               gmd.latlon_topRight.y()});
+
+      // The corners span a latlon grid only: the edges of a projected or a rotated grid reach
+      // beyond its corners, and a grid around a pole covers all the longitudes up to the pole
+      if (known && gmd.projectionId != T::GridProjectionValue::LatLon)
+        grid_envelope(gmd.geometryId, west, south, east, north);
+
       producer_emd.spatial_extent.bbox_xmin = west;
-      producer_emd.spatial_extent.bbox_ymin = std::min({gmd.latlon_bottomLeft.y(),
-                                                        gmd.latlon_bottomRight.y(),
-                                                        gmd.latlon_topLeft.y(),
-                                                        gmd.latlon_topRight.y()});
+      producer_emd.spatial_extent.bbox_ymin = south;
       producer_emd.spatial_extent.bbox_xmax = east;
-      producer_emd.spatial_extent.bbox_ymax = std::max({gmd.latlon_bottomLeft.y(),
-                                                        gmd.latlon_bottomRight.y(),
-                                                        gmd.latlon_topLeft.y(),
-                                                        gmd.latlon_topRight.y()});
+      producer_emd.spatial_extent.bbox_ymax = north;
 
       edr_temporal_extent temporal_extent;
       try
