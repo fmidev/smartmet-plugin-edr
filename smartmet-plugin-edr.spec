@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.16
+Version: 26.12.17
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -38,10 +38,10 @@ BuildRequires: smartmet-library-spine-devel >= 26.12.3
 BuildRequires: smartmet-library-locus-devel >= 26.12.3
 BuildRequires: smartmet-library-macgyver-devel >= 26.12.15
 BuildRequires: smartmet-library-grid-content-devel >= 26.12.12
-BuildRequires: smartmet-library-grid-files-devel >= 26.12.12
+BuildRequires: smartmet-library-grid-files-devel >= 26.12.17
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
 BuildRequires: smartmet-library-gis-devel >= 26.12.12
-BuildRequires: smartmet-library-timeseries-devel >= 26.12.3
+BuildRequires: smartmet-library-timeseries-devel >= 26.12.17
 BuildRequires: smartmet-engine-avi-devel >= 26.12.3
 BuildRequires: smartmet-engine-geonames-devel >= 26.12.3-2
 %if %{with observation}
@@ -64,10 +64,10 @@ Requires: smartmet-library-macgyver >= 26.12.15
 Requires: smartmet-library-newbase >= 26.12.3
 Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
-Requires: smartmet-library-timeseries >= 26.12.3
+Requires: smartmet-library-timeseries >= 26.12.17
 Requires: smartmet-library-gis >= 26.12.12
 Requires: smartmet-library-grid-content >= 26.12.12
-Requires: smartmet-library-grid-files >= 26.12.12
+Requires: smartmet-library-grid-files >= 26.12.17
 Requires: smartmet-engine-avi >= 26.12.3
 Requires: smartmet-engine-geonames >= 26.12.3-2
 Requires: smartmet-engine-querydata >= 26.12.3-2
@@ -90,11 +90,11 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-library-grid-files-test >= 26.11.25
 #TestRequires: smartmet-library-gis >= 26.12.12
 #TestRequires: smartmet-library-grid-content >= 26.12.12
-#TestRequires: smartmet-library-grid-files >= 26.12.12
+#TestRequires: smartmet-library-grid-files >= 26.12.17
 #TestRequires: smartmet-engine-avi >= 26.12.3
 #TestRequires: smartmet-engine-geonames >= 26.12.3-2
 #TestRequires: smartmet-engine-gis >= 26.12.3
-#TestRequires: smartmet-engine-querydata >= 26.12.3-2
+#TestRequires: smartmet-engine-querydata >= 26.12.17
 %if %{with observation}
 #TestRequires: smartmet-engine-observation >= 26.12.3
 %endif
@@ -129,6 +129,19 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Thu Dec 17 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.17-1.fmi
+- Grid data: fixed timesteps are generated as for the other data sources: they follow the local time over the changes of daylight saving time, and timesteps=N returns N times also when days are selected
+- Grid data: starttime=data and endtime=data work with timestep, hour, time and day selections
+- Grid data: timestep=data and timestep=graph with timesteps=N return the times from any start time
+- Grid data: the next producer of a producer sequence (producer=a;b) continues from the last time of the data of the previous producer
+- The first timestep is kept when the first producer of a producer sequence has no data
+- The x and y coordinates of a point are used with their full precision instead of six significant digits, and any coordinate value is accepted
+- The coordinates of the locations of a collection and of the stations are used with their full precision
+- The spatial extent of a grid data collection is counted from the edges of the grid and the pole in it instead of the corners only (requires smartmet-library-grid-files >= 26.12.17)
+- The spatial extent of querydata in the Pacific view (longitudes 0...360) or across the antimeridian is given within -180...180 as in OGC API - Common
+- A query without data inside an extent crossing the antimeridian returns 204 No Content instead of an error, and the producer list of the data explorer shows such an extent
+- Requires smartmet-library-timeseries >= 26.12.17: a producer sequence does not repeat the last timestep of a period
+
 * Wed Dec 16 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.16-1.fmi
 - Replace the time zone aliases local and utctime when parameter tz is provided
 
