@@ -7,6 +7,7 @@
 #include <macgyver/Exception.h>
 #include <macgyver/StringConversion.h>
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <initializer_list>
 #include <limits>
@@ -101,10 +102,12 @@ struct Entry
   SourceEngine source = SourceEngine::Undefined;
   std::string title;
   std::string description;
-  double xmin = std::numeric_limits<double>::max();
-  double ymin = std::numeric_limits<double>::max();
-  double xmax = std::numeric_limits<double>::lowest();
-  double ymax = std::numeric_limits<double>::lowest();
+  // An extent crossing the antimeridian has xmin > xmax, as in OGC API - Common
+  bool has_bbox = false;
+  double xmin = 0;
+  double ymin = 0;
+  double xmax = 0;
+  double ymax = 0;
   Fmi::DateTime start;
   Fmi::DateTime end;
   Fmi::DateTime origin;
@@ -151,10 +154,67 @@ struct Entry
   {
     if (!(s.bbox_xmin < s.bbox_xmax || s.bbox_ymin < s.bbox_ymax))
       return;
-    xmin = std::min(xmin, s.bbox_xmin);
+
+    if (!has_bbox)
+    {
+      has_bbox = true;
+      xmin = s.bbox_xmin;
+      ymin = s.bbox_ymin;
+      xmax = s.bbox_xmax;
+      ymax = s.bbox_ymax;
+      return;
+    }
+
     ymin = std::min(ymin, s.bbox_ymin);
-    xmax = std::max(xmax, s.bbox_xmax);
     ymax = std::max(ymax, s.bbox_ymax);
+    addLongitudes(s.bbox_xmin, s.bbox_xmax);
+  }
+
+  // The union of two ranges of longitudes. A range crossing the antimeridian has west > east:
+  // such ranges are continued beyond 180 degrees, and the new range is placed a full circle
+  // apart if the union gets narrower that way.
+  void addLongitudes(double west, double east)
+  {
+    if (west <= east && xmin <= xmax)
+    {
+      xmin = std::min(xmin, west);
+      xmax = std::max(xmax, east);
+      return;
+    }
+
+    if (east < west)
+      east += 360;
+    if (xmax < xmin)
+      xmax += 360;
+
+    double best_west = 0;
+    double best_east = 0;
+    double best_width = std::numeric_limits<double>::max();
+    for (const double shift : {-360.0, 0.0, 360.0})
+    {
+      const double w = std::min(xmin, west + shift);
+      const double e = std::max(xmax, east + shift);
+      if (e - w < best_width)
+      {
+        best_west = w;
+        best_east = e;
+        best_width = e - w;
+      }
+    }
+
+    if (best_width >= 360)
+    {
+      xmin = -180;
+      xmax = 180;
+      return;
+    }
+
+    // West within -180...180, and east below west if the union crosses the antimeridian
+    const double turns = std::floor((best_west + 180) / 360);
+    xmin = best_west - 360 * turns;
+    xmax = best_east - 360 * turns;
+    if (xmax > 180)
+      xmax -= 360;
   }
 
   void addTime(const edr_temporal_extent& t)
@@ -289,7 +349,7 @@ JsonValue producerJson(const std::string& name, const Entry& e)
     p["title"] = e.title;
   if (!e.description.empty())
     p["description"] = e.description;
-  if (e.xmin <= e.xmax)
+  if (e.has_bbox)
     for (double v : {e.xmin, e.ymin, e.xmax, e.ymax})
       p["bbox"].append(v);
   auto time = timeJson(e);

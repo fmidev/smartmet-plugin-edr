@@ -569,6 +569,12 @@ bool inside_spatial_extent(const CommonQuery& query, const EDRMetaData& emd)
   bbox.MinY = extent.bbox_ymin;
   bbox.MaxY = extent.bbox_ymax;
 
+  // An extent crossing the antimeridian has minx > maxx: its eastern edge is moved beyond 180
+  // degrees, and a location is tested also when moved a full circle eastwards
+  const bool crossing = (bbox.MinX > bbox.MaxX);
+  if (crossing)
+    bbox.MaxX += 360;
+
   for (const auto& tloc : query.loptions->locations())
   {
     if (!tloc.loc)
@@ -587,6 +593,13 @@ bool inside_spatial_extent(const CommonQuery& query, const EDRMetaData& emd)
     }
     if (envelope.Intersects(bbox))
       return true;
+    if (crossing)
+    {
+      envelope.MinX += 360;
+      envelope.MaxX += 360;
+      if (envelope.Intersects(bbox))
+        return true;
+    }
   }
   return false;
 }

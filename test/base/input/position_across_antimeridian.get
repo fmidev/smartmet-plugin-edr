@@ -1,0 +1,1 @@
+GET /edr/collections/bering/position?coords=POINT(-175+65)&datetime=2026-01-01T18:00:00Z&parameter-name=Temperature HTTP/1.0

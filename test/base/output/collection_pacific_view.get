@@ -1,0 +1,247 @@
+{
+	"id" : "gfs",
+	"title" : "gfs",
+	"links" : 
+	[
+		{
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs",
+			"hreflang" : "en",
+			"rel" : "self",
+			"type" : "application/json"
+		},
+		{
+			"href" : "https://en.ilmatieteenlaitos.fi/open-data-licence",
+			"hreflang" : "en",
+			"rel" : "license",
+			"type" : "text/html"
+		},
+		{
+			"title" : "Area query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs/area",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Corridor query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs/corridor",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Cube query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs/cube",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Locations query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs/locations",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Position query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs/position",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Radius query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs/radius",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Trajectory query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/gfs/trajectory",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		}
+	],
+	"output_formats" : 
+	[
+		"CoverageJSON",
+		"GeoJSON"
+	],
+	"crs" : 
+	[
+		"OGC:CRS84",
+		"EPSG:3067",
+		"EPSG:4326",
+		"native"
+	],
+	"data_queries" : 
+	{
+		"area" : 
+		{
+			"link" : 
+			{
+				"title" : "Area query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/gfs/area",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"query_type" : "area"
+				}
+			}
+		},
+		"corridor" : 
+		{
+			"link" : 
+			{
+				"title" : "Corridor query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/gfs/corridor",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"height_units" : [],
+					"query_type" : "corridor",
+					"width_units" : 
+					[
+						"m",
+						"km",
+						"mi"
+					]
+				}
+			}
+		},
+		"cube" : 
+		{
+			"link" : 
+			{
+				"title" : "Cube query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/gfs/cube",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"height_units" : [],
+					"query_type" : "cube"
+				}
+			}
+		},
+		"locations" : 
+		{
+			"link" : 
+			{
+				"title" : "Locations query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/gfs/locations",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"multiple_locations" : false,
+					"query_type" : "locations"
+				}
+			}
+		},
+		"position" : 
+		{
+			"link" : 
+			{
+				"title" : "Position query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/gfs/position",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"query_type" : "position"
+				}
+			}
+		},
+		"radius" : 
+		{
+			"link" : 
+			{
+				"title" : "Radius query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/gfs/radius",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"query_type" : "radius",
+					"within_units" : 
+					[
+						"m",
+						"km",
+						"mi"
+					]
+				}
+			}
+		},
+		"trajectory" : 
+		{
+			"link" : 
+			{
+				"title" : "Trajectory query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/gfs/trajectory",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"query_type" : "trajectory"
+				}
+			}
+		}
+	},
+	"extent" : 
+	{
+		"spatial" : 
+		{
+			"crs" : "OGC:CRS84",
+			"bbox" : 
+			[
+				[
+					-180,
+					-90,
+					180,
+					90
+				]
+			]
+		},
+		"temporal" : 
+		{
+			"interval" : 
+			[
+				[
+					"2017-03-23T06:00:00Z",
+					"2017-03-23T06:00:00Z"
+				]
+			],
+			"trs" : "Gregorian"
+		}
+	},
+	"parameter_names" : 
+	{
+		"temperature" : 
+		{
+			"id" : "Temperature",
+			"description" : "Ilman lämpötila",
+			"label" : "Temperature",
+			"type" : "Parameter",
+			"observedProperty" : 
+			{
+				"label" : "Temperature"
+			},
+			"unit" : 
+			{
+				"id" : "http://codes.wmo.int/common/unit/_degC",
+				"label" : "Celsius",
+				"symbol" : 
+				{
+					"type" : "https://qudt.org/vocab/unit/DEG_C",
+					"value" : "°C"
+				}
+			}
+		}
+	}
+}

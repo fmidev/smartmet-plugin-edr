@@ -1508,9 +1508,29 @@ EDRProducerMetaData get_edr_metadata_qd(const Engine::Querydata::Engine &qEngine
 
       const auto &rangeLon = qmd.wgs84Envelope.getRangeLon();
       const auto &rangeLat = qmd.wgs84Envelope.getRangeLat();
-      producer_emd.spatial_extent.bbox_xmin = rangeLon.getMin();
+
+      // The longitudes of a grid in the Pacific view are 0...360. A box crossing the
+      // antimeridian gets minx > maxx, as in OGC API - Common.
+      double west = rangeLon.getMin();
+      double east = rangeLon.getMax();
+      if (east > 180)
+      {
+        if (east - west >= 359)
+        {
+          west = -180;
+          east = 180;
+        }
+        else
+        {
+          east -= 360;
+          if (west >= 180)
+            west -= 360;
+        }
+      }
+
+      producer_emd.spatial_extent.bbox_xmin = west;
       producer_emd.spatial_extent.bbox_ymin = rangeLat.getMin();
-      producer_emd.spatial_extent.bbox_xmax = rangeLon.getMax();
+      producer_emd.spatial_extent.bbox_xmax = east;
       producer_emd.spatial_extent.bbox_ymax = rangeLat.getMax();
 
       edr_temporal_extent temporal_extent;
