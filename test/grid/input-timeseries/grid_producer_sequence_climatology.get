@@ -1,0 +1,1 @@
+GET /timeseries?producer=climate_tmax;hirlam&starttime=200808051200&place=Helsinki&hour=15&timesteps=3&param=localtime,NormalMaxTemperatureF50,model HTTP/1.0

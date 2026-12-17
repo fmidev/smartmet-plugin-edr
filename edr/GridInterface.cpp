@@ -584,32 +584,6 @@ bool GridInterface::prepareDataIndependentQueryTimes(QueryServer::Query& gridQue
 
 // ----------------------------------------------------------------------
 /*!
- * \brief Remove the query times after the last valid time of the producer's data
- */
-// ----------------------------------------------------------------------
-
-void GridInterface::limitQueryTimesToData(QueryServer::Query& gridQuery,
-                                          const AreaProducers& areaproducers)
-{
-  FUNCTION_TRACE
-  try
-  {
-    auto dataTimes = getGenerationDataTimes(gridQuery, areaproducers);
-    if (!dataTimes || dataTimes->empty())
-      return;
-
-    const auto lastDataTime = toTimeT(*std::max_element(dataTimes->begin(), dataTimes->end()));
-    auto& times = gridQuery.mForecastTimeList;
-    times.erase(times.upper_bound(lastDataTime), times.end());
-  }
-  catch (...)
-  {
-    throw Fmi::Exception(BCP, "Operation failed!", nullptr);
-  }
-}
-
-// ----------------------------------------------------------------------
-/*!
  * \brief Set the query times by generating them from the valid times of the producer's data
  *
  * The times are generated from the valid times of the producer's generations just like the
@@ -1178,12 +1152,6 @@ void GridInterface::prepareQueryTimes(QueryServer::Query& gridQuery,
       // This is a time-step request, which means that we should generate valid timesteps
 
       generateFixedTimesteps(gridQuery, masterquery, tz, latestTime, startTime, itsRequestLimits);
-
-      // The time series ends at the last time of the data if another producer continues it.
-      // Otherwise the rest of the timesteps would be returned without values, and the next
-      // producer would have nothing to continue from.
-      if (masterquery.hasLaterProducers)
-        limitQueryTimesToData(gridQuery, areaproducers);
     }
     else
     {
@@ -2959,6 +2927,93 @@ void appendAggregated(std::vector<TS::TimeSeriesData>& aggregatedData,
   aggregatedTsg = erase_redundant_timesteps(aggregatedTsg, aggregationTimes);
   aggregatedData.emplace_back(aggregatedTsg);
 }
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief End the time series of a location at the last time of the data
+ *
+ * The other data sources end at the last time of their data, and the next producer of a request
+ * sequence continues from it. The times after it would have no values. The last time of the data
+ * is the last time with values in the result of the query, since the QueryServer selects the
+ * producer and its generations for each parameter. If no time has values, the next producer
+ * continues from the start, and the times are kept if there is no next producer, since the
+ * parameters may not be data parameters. The times are also kept with time aggregation, as the
+ * other data sources keep the requested times of aggregated parameters.
+ *
+ * \param theLatestTimestep The latest timestep before the time series of the location
+ */
+// ----------------------------------------------------------------------
+
+void limit_times_to_data(const QueryServer::Query& gridQuery,
+                         CommonQuery& masterquery,
+                         const Fmi::DateTime& theLatestTimestep,
+                         std::vector<TS::TimeSeriesData>& columns)
+{
+  std::optional<time_t> lastDataTime;
+  for (const auto& param : gridQuery.mQueryParameterList)
+    for (const auto& values : param.mValueList)
+      if (values != nullptr && values->mGenerationId > 0 &&
+          (!lastDataTime || values->mForecastTimeUTC > *lastDataTime))
+        lastDataTime = values->mForecastTimeUTC;
+
+  if (!lastDataTime && !masterquery.hasLaterProducers)
+    return;
+
+  for (const auto& interval : masterquery.maxAggregationIntervals)
+    if (interval.second.behind > 0 || interval.second.ahead > 0)
+      return;
+
+  auto limit = [&lastDataTime](TS::TimeSeries& ts)
+  {
+    ts.erase(
+        std::remove_if(ts.begin(),
+                       ts.end(),
+                       [&lastDataTime](const TS::TimedValue& tv)
+                       { return (!lastDataTime || toTimeT(tv.time.utc_time()) > *lastDataTime); }),
+        ts.end());
+  };
+
+  // The next producer continues after the last time kept, as after storing the data
+  auto update_latest_timestep = [&masterquery](const TS::TimeSeries& ts)
+  {
+    if (!ts.empty())
+      masterquery.latestTimestep =
+          (masterquery.toptions.startTimeUTC ? ts.back().time.utc_time()
+                                             : ts.back().time.local_time());
+  };
+
+  // The time series were created for the result, and are not shared
+  masterquery.latestTimestep = theLatestTimestep;
+  for (auto& tsdata : columns)
+  {
+    if (auto* ts = std::get_if<TS::TimeSeriesPtr>(&tsdata))
+    {
+      if (*ts)
+      {
+        limit(**ts);
+        update_latest_timestep(**ts);
+      }
+    }
+    else if (auto* tsv = std::get_if<TS::TimeSeriesVectorPtr>(&tsdata))
+    {
+      if (*tsv && !(*tsv)->empty())
+      {
+        for (auto& series : **tsv)
+          limit(series);
+        update_latest_timestep((*tsv)->back());
+      }
+    }
+    else if (auto* tsg = std::get_if<TS::TimeSeriesGroupPtr>(&tsdata))
+    {
+      if (*tsg && !(*tsg)->empty())
+      {
+        for (auto& llts : **tsg)
+          limit(llts.timeseries);
+        update_latest_timestep((*tsg)->front().timeseries);
+      }
+    }
+  }
+}
 }  // namespace
 
 void GridInterface::extractQueryResult(std::shared_ptr<QueryServer::Query>& gridQuery,
@@ -3180,6 +3235,7 @@ void GridInterface::processGridQuery(const State& state,
           insertFileQueries(*gridQuery, queryStreamer);
         }
 
+        const auto latestTimestep = masterquery.latestTimestep;
         extractQueryResult(gridQuery,
                            state,
                            masterquery,
@@ -3192,6 +3248,7 @@ void GridInterface::processGridQuery(const State& state,
                            country,
                            qLevelId,
                            level);
+        limit_times_to_data(*gridQuery, masterquery, latestTimestep, outputData.back().second);
 
         if (!masterquery.is_timeseries_query)
         {

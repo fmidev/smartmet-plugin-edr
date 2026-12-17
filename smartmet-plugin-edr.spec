@@ -131,6 +131,7 @@ rm -rf $RPM_BUILD_ROOT
 %changelog
 * Fri Dec 18 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.18-1.fmi
 - Producer sequences return the requested number of timesteps in all: with producer=a;b and timesteps=N each later producer returned up to N more timesteps
+- Grid data: the time series ends at the last time with values, as for the other data sources unless the values are aggregated in time. In a producer sequence the times of a producer were cut at the end of the data of the first producer of its alias, and all the times of climatological data were cut
 
 * Thu Dec 17 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.17-1.fmi
 - Grid data: fixed timesteps are generated as for the other data sources: they follow the local time over the changes of daylight saving time, and timesteps=N returns N times also when days are selected

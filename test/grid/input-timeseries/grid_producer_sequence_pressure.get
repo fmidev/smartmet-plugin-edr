@@ -1,0 +1,1 @@
+GET /timeseries?producer=ec;hirlam&starttime=200809091200&leveltype=pressure&place=Helsinki&param=time,level,Temperature,model&timesteps=3 HTTP/1.0
