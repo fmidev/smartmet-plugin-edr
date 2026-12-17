@@ -39,7 +39,7 @@ BuildRequires: smartmet-library-locus-devel >= 26.12.3
 BuildRequires: smartmet-library-macgyver-devel >= 26.12.15
 BuildRequires: smartmet-library-grid-content-devel >= 26.12.12
 BuildRequires: smartmet-library-grid-files-devel >= 26.12.17
-BuildRequires: smartmet-library-newbase-devel >= 26.12.3
+BuildRequires: smartmet-library-newbase-devel >= 26.12.18
 BuildRequires: smartmet-library-gis-devel >= 26.12.12
 BuildRequires: smartmet-library-timeseries-devel >= 26.12.17
 BuildRequires: smartmet-engine-avi-devel >= 26.12.3
@@ -61,7 +61,7 @@ Requires: jsoncpp
 Requires: smartmet-library-gis >= 26.12.12
 Requires: smartmet-library-locus >= 26.12.3
 Requires: smartmet-library-macgyver >= 26.12.15
-Requires: smartmet-library-newbase >= 26.12.3
+Requires: smartmet-library-newbase >= 26.12.18
 Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
 Requires: smartmet-library-timeseries >= 26.12.17
@@ -83,7 +83,7 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-utils-devel >= 26.11.9
 #TestRequires: smartmet-library-spine >= 26.12.3
 #TestRequires: smartmet-library-spine-plugin-test >= 26.11.26
-#TestRequires: smartmet-library-newbase-devel >= 26.12.3
+#TestRequires: smartmet-library-newbase-devel >= 26.12.18
 #TestRequires: valkey
 #TestRequires: smartmet-test-db >= 26.10.7
 #TestRequires: smartmet-test-data >= 26.10.30
@@ -132,6 +132,7 @@ rm -rf $RPM_BUILD_ROOT
 * Fri Dec 18 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.18-1.fmi
 - Producer sequences return the requested number of timesteps in all: with producer=a;b and timesteps=N each later producer returned up to N more timesteps
 - Grid data: the time series ends at the last time with values, as for the other data sources unless the values are aggregated in time. In a producer sequence the times of a producer were cut at the end of the data of the first producer of its alias, and all the times of climatological data were cut
+- Requires newbase 26.12.18 for exact rotated latlon coordinates and for the values on the south and the west edge of a grid
 
 * Thu Dec 17 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.17-1.fmi
 - Grid data: fixed timesteps are generated as for the other data sources: they follow the local time over the changes of daylight saving time, and timesteps=N returns N times also when days are selected
