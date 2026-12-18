@@ -37,7 +37,7 @@ BuildRequires: jsoncpp-devel >= 1.8.4
 BuildRequires: smartmet-library-spine-devel >= 26.12.3
 BuildRequires: smartmet-library-locus-devel >= 26.12.3
 BuildRequires: smartmet-library-macgyver-devel >= 26.12.15
-BuildRequires: smartmet-library-grid-content-devel >= 26.12.12
+BuildRequires: smartmet-library-grid-content-devel >= 26.12.18
 BuildRequires: smartmet-library-grid-files-devel >= 26.12.17
 BuildRequires: smartmet-library-newbase-devel >= 26.12.18
 BuildRequires: smartmet-library-gis-devel >= 26.12.12
@@ -89,7 +89,7 @@ Provides: %{SPECNAME}
 #TestRequires: smartmet-test-data >= 26.10.30
 #TestRequires: smartmet-library-grid-files-test >= 26.11.25
 #TestRequires: smartmet-library-gis >= 26.12.12
-#TestRequires: smartmet-library-grid-content >= 26.12.12
+#TestRequires: smartmet-library-grid-content >= 26.12.18
 #TestRequires: smartmet-library-grid-files >= 26.12.17
 #TestRequires: smartmet-engine-avi >= 26.12.3
 #TestRequires: smartmet-engine-geonames >= 26.12.3-2
@@ -133,6 +133,7 @@ rm -rf $RPM_BUILD_ROOT
 - Producer sequences return the requested number of timesteps in all: with producer=a;b and timesteps=N each later producer returned up to N more timesteps
 - Grid data: the time series ends at the last time with values, as for the other data sources unless the values are aggregated in time. In a producer sequence the times of a producer were cut at the end of the data of the first producer of its alias, and all the times of climatological data were cut
 - Requires newbase 26.12.18 for exact rotated latlon coordinates and for the values on the south and the west edge of a grid
+- The tests require grid-content 26.12.18, whose time series take each time from the newest run that has it
 
 * Thu Dec 17 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.17-1.fmi
 - Grid data: fixed timesteps are generated as for the other data sources: they follow the local time over the changes of daylight saving time, and timesteps=N returns N times also when days are selected
