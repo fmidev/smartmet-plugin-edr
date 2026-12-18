@@ -10,6 +10,7 @@
 #include "UtilityFunctions.h"
 #include "VerticalReference.h"
 #include <boost/algorithm/string.hpp>
+#include <fmt/format.h>
 #include <engines/observation/Keywords.h>
 #include <engines/observation/MetaData.h>
 #include <macgyver/Cancellation.h>
@@ -1263,14 +1264,15 @@ Json::Value parse_parameter_names(const EDRMetaData &collection_emd,
       custom_dims[custom_dims.size()] = stdname_dim;
 
       auto level_interval = Json::Value(Json::ValueType::arrayValue);
-      level_interval[0] = Json::Value(*(levels->begin()));
-      level_interval[1] = Json::Value(*(levels->rbegin()));
+      // EDR 1.2 collection.yaml: custom extent intervals and values are strings (or null)
+      level_interval[0] = Json::Value(fmt::format("{}", *(levels->begin())));
+      level_interval[1] = Json::Value(fmt::format("{}", *(levels->rbegin())));
       auto level_interval_arr = Json::Value(Json::ValueType::arrayValue);
       level_interval_arr[0] = level_interval;
       auto level_values = Json::Value(Json::ValueType::arrayValue);
       for (auto const &level : *levels)
       {
-        level_values[level_values.size()] = Json::Value(level);
+        level_values[level_values.size()] = Json::Value(fmt::format("{}", level));
       }
       auto level_dim = Json::Value(Json::ValueType::objectValue);
       dim = "level";
@@ -1490,17 +1492,14 @@ void add_timestep_dimension(const edr_temporal_extent &temporal_extent,
   {
     if (!temporal_extent.time_steps.empty())
     {
+      // EDR 1.2 collection.yaml: custom extent intervals and values are strings (or null)
       auto timesteps = Json::Value(Json::ValueType::arrayValue);
       for (auto ts : temporal_extent.time_steps)
-      {
-        timesteps[timesteps.size()] = Json::Value(ts);
-      }
+        timesteps.append(Json::Value(Fmi::to_string(ts)));
 
       auto interval = Json::Value(Json::ValueType::arrayValue);
-      auto itl = temporal_extent.time_steps.end();
-      itl--;
-      interval[0] = Json::Value(*(temporal_extent.time_steps.begin()));
-      interval[1] = Json::Value(*itl);
+      interval[0] = Json::Value(Fmi::to_string(*temporal_extent.time_steps.begin()));
+      interval[1] = Json::Value(Fmi::to_string(*temporal_extent.time_steps.rbegin()));
       auto interval_arr = Json::Value(Json::ValueType::arrayValue);
       interval_arr[0] = interval;
 

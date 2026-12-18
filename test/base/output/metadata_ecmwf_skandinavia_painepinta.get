@@ -213,17 +213,17 @@ Content-Type: application/json
 				"interval" : 
 				[
 					[
-						180,
-						1440
+						"180",
+						"1440"
 					]
 				],
 				"reference" : "minutes",
 				"values" : 
 				[
-					180,
-					360,
-					720,
-					1440
+					"180",
+					"360",
+					"720",
+					"1440"
 				]
 			}
 		],

@@ -317,6 +317,16 @@ def check_collection(fname, path, coll):
                 continue
             if not text.startswith(WKT_KEYWORDS) or not balanced(text):
                 error(fname, f"{path}.extent.{key}.{member}", "must be a valid WKT definition")
+    # EDR 1.2 collection.yaml: a custom extent has id, interval and reference, and its
+    # interval and values are strings (or null)
+    for i, custom in enumerate(extent.get("custom", [])):
+        cpath = f"{path}.extent.custom[{i}]"
+        for key in ("id", "interval", "reference"):
+            if key not in custom:
+                error(fname, cpath, f"custom extent must have '{key}'")
+        values = [v for iv in custom.get("interval", []) for v in iv] + custom.get("values", [])
+        if any(v is not None and not isinstance(v, str) for v in values):
+            error(fname, cpath, "custom extent interval and values must be strings or null")
     for name, q in coll.get("data_queries", {}).items():
         qpath = f"{path}.data_queries.{name}"
         if name not in QUERY_TYPES and name != "instances":
