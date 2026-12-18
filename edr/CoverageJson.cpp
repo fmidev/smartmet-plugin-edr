@@ -405,9 +405,10 @@ void append_query_link(Json::Value *query_links, Json::Value &query_info_link)
 
 // The data queries of a collection or an instance. The variables of the query links hold
 // the query type and the units of the query options. The output formats and the CRSs are
-// listed in the collection; the per query output formats, default output format, crs_details
-// with the WKT of each CRS, title, description and coords prose are given only in the full
-// metadata (details=full, BRAINSTORM-3408).
+// listed in the collection. The default output format is always given (EDR 1.2: the
+// variables SHOULD include it); the per query output formats, crs_details with the WKT of
+// each CRS, title, description and coords prose only in the full metadata (details=full,
+// BRAINSTORM-3408).
 Json::Value get_data_queries(const std::string &host,
                              const std::string &producer,
                              const std::set<std::string> &data_query_set,
@@ -432,13 +433,14 @@ Json::Value get_data_queries(const std::string &host,
   const auto default_type =
       Json::Value(UtilityFunctions::output_format_mime_type(default_output_format));
 
-  // The verbose variables of the full metadata
+  // The default output format, which EDR 1.2 says the variables SHOULD include, and the
+  // verbose variables of the full metadata
   auto add_full_variables = [&](Json::Value &variables)
   {
+    variables["default_output_format"] = Json::Value(default_output_format);
     if (!full_metadata)
       return;
     variables["output_formats"] = output_formats;
-    variables["default_output_format"] = Json::Value(default_output_format);
     variables["crs_details"] = crs_details(crs_registry, native_crs);
   };
 

@@ -85,6 +85,7 @@ Content-Type: application/json
 				"type" : "application/vnd.cov+json",
 				"variables" : 
 				{
+					"default_output_format" : "CoverageJSON",
 					"query_type" : "area"
 				}
 			}
@@ -100,6 +101,7 @@ Content-Type: application/json
 				"type" : "application/vnd.cov+json",
 				"variables" : 
 				{
+					"default_output_format" : "CoverageJSON",
 					"height_units" : [],
 					"query_type" : "corridor",
 					"width_units" : 
@@ -122,6 +124,7 @@ Content-Type: application/json
 				"type" : "application/vnd.cov+json",
 				"variables" : 
 				{
+					"default_output_format" : "CoverageJSON",
 					"height_units" : [],
 					"query_type" : "cube"
 				}
@@ -138,6 +141,7 @@ Content-Type: application/json
 				"type" : "application/vnd.cov+json",
 				"variables" : 
 				{
+					"default_output_format" : "CoverageJSON",
 					"multiple_locations" : false,
 					"query_type" : "locations"
 				}
@@ -154,6 +158,7 @@ Content-Type: application/json
 				"type" : "application/vnd.cov+json",
 				"variables" : 
 				{
+					"default_output_format" : "CoverageJSON",
 					"query_type" : "position"
 				}
 			}
@@ -169,6 +174,7 @@ Content-Type: application/json
 				"type" : "application/vnd.cov+json",
 				"variables" : 
 				{
+					"default_output_format" : "CoverageJSON",
 					"query_type" : "radius",
 					"within_units" : 
 					[
@@ -190,6 +196,7 @@ Content-Type: application/json
 				"type" : "application/vnd.cov+json",
 				"variables" : 
 				{
+					"default_output_format" : "CoverageJSON",
 					"query_type" : "trajectory"
 				}
 			}

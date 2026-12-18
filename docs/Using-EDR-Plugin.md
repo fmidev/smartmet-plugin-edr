@@ -114,7 +114,8 @@ In data provided by FMI the {instanceId} is a timestamp, so the actual request c
 
 The metadata is compact by default (see the `metadata_details` setting in the
 [configuration guide](EDR-Plugin-Configuration-Guide.md#metadata-details)). The `variables` of each data query give the query type
-and the units of the query options (`within_units`, `width_units`, `height_units`); the output
+and the units of the query options (`within_units`, `width_units`, `height_units`) and the
+default output format (`default_output_format`); the output
 formats and the coordinate reference systems are listed once in `output_formats` and `crs` of
 the collection, and the query parameters are described in the API definition (`/edr/api`).
 The keywords are the configured keywords of the collection, the `observedProperty` of a
@@ -122,7 +123,7 @@ parameter has an `id` only if it differs from the id of the parameter (a standar
 and the title of an instance is its origin time.
 
 The parameter `details=full` gives the verbose metadata of earlier versions: the `title`,
-`description`, `coords`, `output_formats`, `default_output_format` and `crs_details` (the
+`description`, `coords`, `output_formats` and `crs_details` (the
 definition of each CRS as WKT) in the `variables` of each data query, the parameter names in
 the keywords, the ids of all observed properties and the time period and timestep in the titles
 of instances. `details=compact` is the default, unless the server is configured with
