@@ -72,7 +72,6 @@ std::size_t requestedLevelCount(const SmartMet::Plugin::EDR::CommonQuery& query,
   return count;
 }
 
-
 void require_producer(const std::string& producer, const std::string& place)
 {
   try
@@ -415,18 +414,19 @@ void limit_end_time(CommonQuery& q, const Fmi::LocalDateTime& data_period_endtim
   if (data_period_endtime.is_not_a_date_time())
     return;
 
-  const auto data_endtime = (q.toptions.endTimeUTC ? data_period_endtime.utc_time()
-                                                   : data_period_endtime.local_time());
+  const auto data_endtime =
+      (q.toptions.endTimeUTC ? data_period_endtime.utc_time() : data_period_endtime.local_time());
   if (q.toptions.endTime > data_endtime)
     q.toptions.endTime = data_endtime;
 }
 }  // namespace
 
-std::vector<std::string> QEngineQuery::processQEngineQuery(const State& state,
-                                                           CommonQuery& masterquery,
-                                       TS::OutputData& outputData,
-                                       const AreaProducers& areaproducers,
-                                       const ProducerDataPeriod& producerDataPeriod) const
+std::vector<std::string> QEngineQuery::processQEngineQuery(
+    const State& state,
+    CommonQuery& masterquery,
+    TS::OutputData& outputData,
+    const AreaProducers& areaproducers,
+    const ProducerDataPeriod& producerDataPeriod) const
 {
   try
   {
@@ -978,6 +978,14 @@ void QEngineQuery::pointQuery(const CommonQuery& theQuery,
   }
 }
 
+void QEngineQuery::countCachedLocations(std::size_t theCount) const
+{
+  itsCachedLocationCount += theCount;
+  TS::check_request_limit(itsPlugin.itsConfig.requestLimits(),
+                          itsCachedLocationCount,
+                          TS::RequestLimitMember::LOCATIONS);
+}
+
 Spine::LocationList QEngineQuery::getLocationListForPath(const CommonQuery& theQuery,
                                                          const Spine::TaggedLocation& theTLoc,
                                                          const std::string& place,
@@ -1003,8 +1011,8 @@ Spine::LocationList QEngineQuery::getLocationListForPath(const CommonQuery& theQ
         std::list<NFmiSvgPath> svgList = theQuery.wktGeometries.getSvgPaths(place);
         for (const auto& svg : svgList)
         {
-          Spine::LocationList ll =
-              get_location_list(svg, theTLoc.tag, theQuery.step, theState.getGeoEngine(), limits);
+          Spine::LocationList ll = get_location_list(
+              svg, theTLoc.tag, theQuery.step, theState.getGeoEngine(), limits, llist.size());
           if (!ll.empty())
             llist.insert(llist.end(), ll.begin(), ll.end());
         }
@@ -1234,7 +1242,8 @@ void QEngineQuery::areaQuery(const CommonQuery& theQuery,
       {
         const Spine::LocationList& llist = cachedLocations(
             fmt::format("path|{}|{}|{}|{}", theTLoc.tag, loc->name, theQuery.step, isWkt),
-            [&] { return getLocationListForPath(theQuery, theTLoc, place, svgPath, theState, isWkt); });
+            [&]
+            { return getLocationListForPath(theQuery, theTLoc, place, svgPath, theState, isWkt); });
 
         check_request_limit(
             itsPlugin.itsConfig.requestLimits(), llist.size(), TS::RequestLimitMember::LOCATIONS);
@@ -1261,8 +1270,12 @@ void QEngineQuery::areaQuery(const CommonQuery& theQuery,
                 loc->type == Spine::Location::CoordinatePoint))
       {
         const Spine::LocationList& llist = cachedLocations(
-            fmt::format("area|{}|{}|{}|{}|{}", theTLoc.tag, loc->name, loc->radius,
-                        theQ->gridHashValue(), isWkt),
+            fmt::format("area|{}|{}|{}|{}|{}",
+                        theTLoc.tag,
+                        loc->name,
+                        loc->radius,
+                        theQ->gridHashValue(),
+                        isWkt),
             [&] { return getLocationListForArea(theTLoc, loc, theQ, svgPath, isWkt); });
         check_request_limit(
             itsPlugin.itsConfig.requestLimits(), llist.size(), TS::RequestLimitMember::LOCATIONS);
@@ -1493,8 +1506,7 @@ Engine::Querydata::Producer QEngineQuery::selectProducer(const Spine::Location& 
 
     if (producer.empty() &&
         (location.type == Spine::Location::Wkt || location.type == Spine::Location::Area ||
-         location.type == Spine::Location::Path ||
-         location.type == Spine::Location::BoundingBox))
+         location.type == Spine::Location::Path || location.type == Spine::Location::BoundingBox))
     {
       for (const auto& areaproducer : areaproducers)
         if (itsPlugin.itsEngines.qEngine->hasProducer(areaproducer))

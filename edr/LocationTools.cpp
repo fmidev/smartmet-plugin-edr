@@ -180,10 +180,10 @@ void read_path_svg_path(const Engine::Gis::GeometryStorage& geometryStorage,
     {
       auto longitude = Fmi::stod(lonLatVector[i]);
       auto latitude = Fmi::stod(lonLatVector[i + 1]);
-      svgPath.push_back(NFmiSvgPath::Element(
-          (i == 0 ? NFmiSvgPath::kElementMoveto : NFmiSvgPath::kElementLineto),
-          longitude,
-          latitude));
+      svgPath.push_back(
+          NFmiSvgPath::Element((i == 0 ? NFmiSvgPath::kElementMoveto : NFmiSvgPath::kElementLineto),
+                               longitude,
+                               latitude));
     }
   }
   else
@@ -249,18 +249,20 @@ Spine::LocationList get_location_list(const NFmiSvgPath& thePath,
                                       const std::string& thePathName,
                                       const double& stepInKm,
                                       const Engine::Geonames::Engine& geonames,
-                                      const TS::RequestLimits& requestLimits)
+                                      const TS::RequestLimits& requestLimits,
+                                      std::size_t thePreviousCount)
 {
   try
   {
     Spine::LocationList locationList;
 
     // The limit is checked while the path is expanded: a long path with a short step
-    // would otherwise use all the memory before the caller can check the result
-    const auto check_limit = [&locationList, &requestLimits]()
+    // would otherwise use all the memory before the caller can check the result. The
+    // previous count holds the points of the earlier lines of the same geometry.
+    const auto check_limit = [&locationList, &requestLimits, thePreviousCount]()
     {
       TS::check_request_limit(
-          requestLimits, locationList.size(), TS::RequestLimitMember::LOCATIONS);
+          requestLimits, thePreviousCount + locationList.size(), TS::RequestLimitMember::LOCATIONS);
     };
 
     double step = abs(stepInKm);

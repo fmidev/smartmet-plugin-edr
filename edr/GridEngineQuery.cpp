@@ -87,7 +87,8 @@ void GridEngineQuery::getWktLocationDefinition(Spine::LocationPtr& loc,
     //********************************************* */
     //   For timeseries queries
     //********************************************* */
-    OGRwkbGeometryType geomType = query.wktGeometries.getGeometry(tloc.loc->name)->getGeometryType();
+    OGRwkbGeometryType geomType =
+        query.wktGeometries.getGeometry(tloc.loc->name)->getGeometryType();
     if (geomType == wkbMultiLineString)
     {
       T::Coordinate_vec polygonPoints;
@@ -99,7 +100,8 @@ void GridEngineQuery::getWktLocationDefinition(Spine::LocationPtr& loc,
                                                  tloc.tag,
                                                  query.step,
                                                  *itsPlugin.itsEngines.geoEngine,
-                                                 itsPlugin.itsConfig.requestLimits()));
+                                                 itsPlugin.itsConfig.requestLimits(),
+                                                 polygonPoints.size()));
       }
       polygonPath.push_back(polygonPoints);
     }
@@ -171,8 +173,8 @@ void GridEngineQuery::getBBoxLocationDefinition(
   std::vector<std::string> parts;
   boost::algorithm::split(parts, place, boost::algorithm::is_any_of(","));
   if (parts.size() != 4)
-    throw Fmi::Exception(
-        BCP, "Bounding box '" + place + "' is invalid (exactly 4 values required)");
+    throw Fmi::Exception(BCP,
+                         "Bounding box '" + place + "' is invalid (exactly 4 values required)");
 
   double lon1 = Fmi::stod(parts[0]);
   double lat1 = Fmi::stod(parts[1]);

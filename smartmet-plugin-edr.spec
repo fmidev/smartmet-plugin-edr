@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.18
+Version: 26.12.21
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -41,7 +41,7 @@ BuildRequires: smartmet-library-grid-content-devel >= 26.12.18
 BuildRequires: smartmet-library-grid-files-devel >= 26.12.17
 BuildRequires: smartmet-library-newbase-devel >= 26.12.18
 BuildRequires: smartmet-library-gis-devel >= 26.12.12
-BuildRequires: smartmet-library-timeseries-devel >= 26.12.17
+BuildRequires: smartmet-library-timeseries-devel >= 26.12.21
 BuildRequires: smartmet-engine-avi-devel >= 26.12.3
 BuildRequires: smartmet-engine-geonames-devel >= 26.12.3-2
 %if %{with observation}
@@ -64,7 +64,7 @@ Requires: smartmet-library-macgyver >= 26.12.15
 Requires: smartmet-library-newbase >= 26.12.18
 Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
-Requires: smartmet-library-timeseries >= 26.12.17
+Requires: smartmet-library-timeseries >= 26.12.21
 Requires: smartmet-library-gis >= 26.12.12
 Requires: smartmet-library-grid-content >= 26.12.12
 Requires: smartmet-library-grid-files >= 26.12.17
@@ -129,6 +129,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Mon Dec 21 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.21-1.fmi
+- Limit the locations of a path over all the lines of a MULTILINESTRING and over all the paths and areas of a request; requires smartmet-library-timeseries >= 26.12.21 for the built-in ceilings of the request limits
+
 * Fri Dec 18 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.18-1.fmi
 - Producer sequences return the requested number of timesteps in all: with producer=a;b and timesteps=N each later producer returned up to N more timesteps
 - Grid data: the time series ends at the last time with values, as for the other data sources unless the values are aggregated in time. In a producer sequence the times of a producer were cut at the end of the data of the first producer of its alias, and all the times of climatological data were cut

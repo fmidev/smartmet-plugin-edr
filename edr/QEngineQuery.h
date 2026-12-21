@@ -197,13 +197,20 @@ class QEngineQuery
   {
     auto pos = itsLocationsCache.find(key);
     if (pos == itsLocationsCache.end())
+    {
       pos = itsLocationsCache.emplace(key, compute()).first;
+      countCachedLocations(pos->second.size());
+    }
     return pos->second;
   }
+
+  // The lists are kept for the whole request, so their total size is limited too
+  void countCachedLocations(std::size_t theCount) const;
 
   const PluginImpl& itsPlugin;
   // A request is processed in one thread, and the object lives for one request
   mutable std::map<std::string, Spine::LocationList> itsLocationsCache;
+  mutable std::size_t itsCachedLocationCount = 0;
 };
 
 }  // namespace EDR

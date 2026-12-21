@@ -44,7 +44,8 @@ Spine::LocationList get_location_list(const NFmiSvgPath& thePath,
                                       const std::string& thePathName,
                                       const double& stepInKm,
                                       const Engine::Geonames::Engine& geonames,
-                                      const TS::RequestLimits& requestLimits);
+                                      const TS::RequestLimits& requestLimits,
+                                      std::size_t thePreviousCount = 0);
 
 std::string get_location_id(const Spine::LocationPtr& loc);
 
