@@ -4,7 +4,7 @@
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
 Version: 26.12.21
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -36,7 +36,7 @@ BuildRequires: libzip-devel
 BuildRequires: jsoncpp-devel >= 1.8.4
 BuildRequires: smartmet-library-spine-devel >= 26.12.3
 BuildRequires: smartmet-library-locus-devel >= 26.12.3
-BuildRequires: smartmet-library-macgyver-devel >= 26.12.15
+BuildRequires: smartmet-library-macgyver-devel >= 26.12.21
 BuildRequires: smartmet-library-grid-content-devel >= 26.12.18
 BuildRequires: smartmet-library-grid-files-devel >= 26.12.17
 BuildRequires: smartmet-library-newbase-devel >= 26.12.18
@@ -60,7 +60,7 @@ Requires: %{smartmet_fmt}
 Requires: jsoncpp
 Requires: smartmet-library-gis >= 26.12.12
 Requires: smartmet-library-locus >= 26.12.3
-Requires: smartmet-library-macgyver >= 26.12.15
+Requires: smartmet-library-macgyver >= 26.12.21
 Requires: smartmet-library-newbase >= 26.12.18
 Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-swagger-ui
@@ -129,6 +129,11 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Mon Dec 21 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.21-2.fmi
+- Answer with 503 Service Unavailable instead of 400 Bad Request when a database or another service the request depends on is unavailable, with a generic message instead of the connection error
+- The values and the interval of the timestep and level custom extents are strings, as EDR 1.2 requires
+- The compact metadata gives the default_output_format of each data query, which EDR 1.2 says the variables SHOULD include
+
 * Mon Dec 21 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.21-1.fmi
 - Limit the locations of a path over all the lines of a MULTILINESTRING and over all the paths and areas of a request; requires smartmet-library-timeseries >= 26.12.21 for the built-in ceilings of the request limits
 
