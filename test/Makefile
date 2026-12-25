@@ -82,7 +82,7 @@ conformance:
 # described by them (operation, enums, required and declared parameters)
 validate-openapi:
 	if command -v python3 >/dev/null; then \
-	  python3 validate-openapi.py --ignore base/input/.testignore_ci \
+	  python3 validate-openapi.py --ignore base/input/.testignore_ci --ignore openapi-undeclared.txt \
 	    base/output/openapi.get:base/input \
 	    base/output/timeseries/openapi.get:base/input/timeseries; \
 	else \

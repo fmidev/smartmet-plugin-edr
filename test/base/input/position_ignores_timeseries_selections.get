@@ -1,0 +1,1 @@
+GET /edr/collections/pal_skandinavia/position?coords=POINT(24.9384+60.1699)&crs=EPSG:4326&datetime=2008-08-05T12:00:00Z&model=ecmwf_maailma_pinta&producer=ecmwf_maailma_pinta&keyword=synop_fi&place=Oulu&lonlat=10,60&wkt=POINT(10+60)&parameter-name=Temperature HTTP/1.0

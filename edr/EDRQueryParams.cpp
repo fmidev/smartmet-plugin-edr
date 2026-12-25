@@ -745,6 +745,22 @@ std::string EDRQueryParams::dataParameterNames(const State& state,
   return parameter_names;
 }
 
+namespace
+{
+// The query is executed as a timeseries query. The collection and the EDR query type select the
+// producer and the locations, hence the timeseries options selecting them are ignored. The ones
+// needed are added when the EDR options are parsed.
+void removeTimeSeriesSelections(Spine::HTTP::Request& req)
+{
+  for (const char* name :
+       {"producer", "model",  "stationtype", "place",   "places", "lonlat", "lonlats",
+        "latlon",   "latlons", "geoid",      "geoids",  "keyword", "inkeyword", "area",
+        "areas",    "path",   "paths",       "bboxes",  "wkt",    "fmisid", "wmo",
+        "lpnn",     "rwsid",  "sid",         "wsi",     "icao"})
+    req.removeParameter(name);
+}
+}  // namespace
+
 EDRQueryParams::EDRQueryParams(const State& state,
                                const Spine::HTTP::Request& request,
                                const Config& config)
@@ -797,6 +813,8 @@ EDRQueryParams::EDRQueryParams(const State& state,
     }
 
     // From here on EDR data query
+    removeTimeSeriesSelections(req);
+
     // Querydata and observation producers do not have dots (.) in id, but grid
     // producers always do have
     bool grid_producer = (itsEDRQuery.collection_id.find('.') != std::string::npos);
