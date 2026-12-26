@@ -506,22 +506,29 @@ void CommonQuery::parse_producers(const Spine::HTTP::Request& theReq,
 
     const auto obsProducers = getObsProducers(theState);
 
-    for (const auto& p : resultProducers)
+    // Each time period may list alternative producers for different locations
+    for (const auto& tproducers : resultProducers)
     {
-      const auto& qEngine = theState.getQEngine();
-      bool ok = qEngine.hasProducer(p);
-      if (!obsProducers.empty() && !ok)
-        ok = (obsProducers.find(p) != obsProducers.end());
+      std::vector<std::string> names;
+      boost::algorithm::split(names, tproducers, boost::algorithm::is_any_of(","));
 
-      const auto* gridEngine = theState.getGridEngine();
-      if (!ok && gridEngine)
-        ok = gridEngine->isGridProducer(p);
+      for (const auto& p : names)
+      {
+        const auto& qEngine = theState.getQEngine();
+        bool ok = qEngine.hasProducer(p);
+        if (!obsProducers.empty() && !ok)
+          ok = (obsProducers.find(p) != obsProducers.end());
 
-      if (!ok && extraCheck)
-        ok = extraCheck(p);
+        const auto* gridEngine = theState.getGridEngine();
+        if (!ok && gridEngine)
+          ok = gridEngine->isGridProducer(p);
 
-      if (!ok)
-        throw Fmi::Exception(BCP, "Unknown producer name '" + p + "'");
+        if (!ok && extraCheck)
+          ok = extraCheck(p);
+
+        if (!ok)
+          throw Fmi::Exception(BCP, "Unknown producer name '" + p + "'");
+      }
     }
 
     for (const auto& tproducers : resultProducers)
