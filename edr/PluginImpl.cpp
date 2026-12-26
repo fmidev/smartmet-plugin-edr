@@ -1372,8 +1372,13 @@ bool PluginImpl::isReloadRequired() const
 {
   try
   {
+    // Read the file exactly as Config does, or the hashes would always differ
     libconfig::Config cfg;
+    std::filesystem::path p = itsConfigFile;
+    p.remove_filename();
+    cfg.setIncludeDir(p.c_str());
     cfg.readFile(itsConfigFile);
+    Spine::expandVariables(cfg);
     return Spine::config_hash(cfg) != itsConfigHash;
   }
   catch (...)
