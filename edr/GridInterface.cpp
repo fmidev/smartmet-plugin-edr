@@ -2103,7 +2103,7 @@ void collectParameterValues(const ResultContext& ctx,
 
     for (int t = 0; t < tLen; t++)
     {
-      if (t > rLen)
+      if (t >= rLen)
         throwNotEnoughTimesteps(ctx.gridQuery.mQueryParameterList[pid].mParam, t, rLen, tLen);
 
       auto dt = Fmi::date_time::from_time_t(
