@@ -1735,7 +1735,10 @@ void ObsEngineQuery::resolveStationsForPath(
         }
         wkt += ")";
 
-        std::unique_ptr<OGRGeometry> geom = get_ogr_geometry(wkt, radius);
+        std::unique_ptr<OGRGeometry> geom = get_ogr_geometry(wkt);
+        // The radius is in metres
+        if (radius > 0)
+          geom.reset(Fmi::OGR::expandGeometry(geom.get(), radius));
         wktString = Fmi::OGR::exportToWkt(*geom);
       }
       else
