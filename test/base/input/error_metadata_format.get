@@ -1,0 +1,2 @@
+GET /edr/collections/pal_skandinavia?f=xml HTTP/1.0
+

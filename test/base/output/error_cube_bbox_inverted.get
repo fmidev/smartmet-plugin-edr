@@ -1,0 +1,5 @@
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "Invalid bbox parameter, the lower left corner must be before the upper right corner"
+}

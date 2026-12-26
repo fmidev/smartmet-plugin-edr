@@ -465,6 +465,94 @@ std::optional<Fmi::DateTime> try_parse_time(const std::string& datetime)
   return t;
 }
 
+// RFC 3339 allows t and z in lower case, the time parser does not
+std::string upper_case_rfc3339(std::string datetime)
+{
+  for (std::size_t i = 1; i < datetime.size(); i++)
+    if ((datetime[i] == 't' || datetime[i] == 'z') &&
+        std::isdigit(static_cast<unsigned char>(datetime[i - 1])) != 0)
+      datetime[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(datetime[i])));
+  return datetime;
+}
+
+// The metadata is available as JSON only. The names of the data formats are accepted since they
+// are often left in the query string, any other format is an error.
+void check_metadata_format(const Spine::HTTP::Request& req,
+                           const std::set<std::string>& data_formats)
+{
+  const auto format = Spine::optional_string(req.getParameter("f"), "");
+  if (format.empty())
+    return;
+  for (const char* name : {"json", "application/json", "application/geo+json"})
+    if (boost::algorithm::iequals(format, name))
+      return;
+  for (const auto& name : data_formats)
+    if (boost::algorithm::iequals(format, name))
+      return;
+  throw EDRException("Invalid output format '" + format + "', metadata is available as json");
+}
+
+// The name of a WKT geometry in upper case without spaces: "Point Z (1 2 3)" is a POINTZ
+std::string wkt_geometry_name(const std::string& wkt)
+{
+  auto name = boost::algorithm::to_upper_copy(wkt.substr(0, wkt.find('(')));
+  boost::algorithm::erase_all(name, " ");
+  return name;
+}
+
+// The coordinates of the innermost parentheses of a WKT geometry: the rings of a polygon, or the
+// points of a point geometry
+std::vector<std::vector<std::vector<double>>> wkt_coordinates(const std::string& wkt)
+{
+  std::vector<std::vector<std::vector<double>>> ret;
+  for (auto end = wkt.find(')'); end != std::string::npos; end = wkt.find(')', end + 1))
+  {
+    const auto start = wkt.find_last_of("()", end - 1);
+    if (start == std::string::npos || wkt[start] != '(')
+      continue;
+
+    std::vector<std::vector<double>> points;
+    std::vector<std::string> items;
+    const auto text = wkt.substr(start + 1, end - start - 1);
+    boost::algorithm::split(items, text, boost::algorithm::is_any_of(","));
+    for (const auto& item : items)
+    {
+      std::vector<std::string> values;
+      const auto trimmed = boost::algorithm::trim_copy(item);
+      boost::algorithm::split(
+          values, trimmed, boost::algorithm::is_any_of(" \t"), boost::algorithm::token_compress_on);
+      std::vector<double> point;
+      for (const auto& value : values)
+        point.push_back(Fmi::stod(value));
+      points.push_back(point);
+    }
+    ret.push_back(points);
+  }
+  return ret;
+}
+
+// OGC API EDR: the rings of an area must be closed
+void check_closed_rings(const std::string& wkt)
+{
+  for (const auto& ring : wkt_coordinates(wkt))
+  {
+    if (ring.size() < 4 || ring.front() != ring.back())
+      throw EDRException(
+          "The rings of area coords must have at least 4 points and be closed, the last point "
+          "being equal to the first one");
+  }
+}
+
+// Longitudes may wrap around the antimeridian, all other coordinates must be in ascending order
+void check_cube_bbox(double x1, double y1, double x2, double y2, bool geographic)
+{
+  if (y1 > y2 || (!geographic && x1 > x2))
+    throw EDRException(
+        "Invalid bbox parameter, the lower left corner must be before the upper right corner");
+  if (geographic && (y1 < -90 || y2 > 90))
+    throw EDRException("Invalid bbox parameter, latitudes must be in the range -90...90");
+}
+
 }  // anonymous namespace
 
 // ----------------------------------------------------------------------
@@ -522,6 +610,8 @@ void EDRQueryParams::checkQueryType(const std::string& invalid_query_type,
 
 void EDRQueryParams::parseMetaDataQueryOptions(const Config& config)
 {
+  check_metadata_format(req, config.getSupportedOutputFormats(itsEDRQuery.collection_id));
+
   if (itsEDRQuery.query_type == EDRQueryType::Locations)
     parseLimitAndOffset();
 
@@ -775,7 +865,10 @@ EDRQueryParams::EDRQueryParams(const State& state,
     // The landing page and the conformance declaration are generated documents. The API
     // definition (<root>/api) is answered before the query is parsed.
     if (parseDocumentQuery(resource, config))
+    {
+      check_metadata_format(req, {});
       return;
+    }
 
     std::vector<std::string> resource_parts;
     boost::algorithm::split(resource_parts, resource, boost::algorithm::is_any_of("/"));
@@ -811,6 +904,12 @@ EDRQueryParams::EDRQueryParams(const State& state,
       parseMetaDataQueryOptions(config);
       return;
     }
+
+    // The timestep dimension is an option for resampling: only one value can be used
+    const auto timestep = Spine::optional_string(req.getParameter("timestep"), "");
+    if (timestep.find_first_of(",/") != std::string::npos)
+      throw EDRException("Invalid timestep value '" + timestep +
+                         "', lists and ranges are not supported");
 
     // From here on EDR data query
     removeTimeSeriesSelections(req);
@@ -1456,6 +1555,60 @@ void EDRQueryParams::parseWithin(std::string& coords)
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Use the Z coordinates of the coords as the z option
+ *
+ * Returns the geometry without the Z coordinates. As the standard says, the z option takes
+ * precedence over the coordinates. Different Z coordinates define a range of levels.
+ */
+// ----------------------------------------------------------------------
+
+std::string EDRQueryParams::levelsFromCoords(const std::string& coords)
+{
+  const auto name = wkt_geometry_name(coords);
+  if (name.back() != 'Z')
+    return coords;
+
+  std::optional<double> zmin;
+  std::optional<double> zmax;
+  for (const auto& points : wkt_coordinates(coords))
+    for (const auto& point : points)
+    {
+      if (point.size() != 3)
+        throw EDRException("Invalid " + name +
+                           " definition, longitude, latitude, level expected: " + coords);
+      zmin = std::min(zmin.value_or(point[2]), point[2]);
+      zmax = std::max(zmax.value_or(point[2]), point[2]);
+    }
+  if (!zmin)
+    throw EDRException("Invalid " + name + " definition: " + coords);
+
+  if (Spine::optional_string(req.getParameter("z"), "").empty())
+    req.setParameter(
+        "z", *zmin == *zmax ? fmt::format("{}", *zmin) : fmt::format("{}/{}", *zmin, *zmax));
+
+  // Drop the third value of each point. Anything after the geometry is the radius.
+  const auto geometry_end = coords.rfind(')') + 1;
+  std::string wkt = name.substr(0, name.size() - 1);
+  std::string item;
+  for (const char c : coords.substr(coords.find('('), geometry_end - coords.find('(')))
+  {
+    if (c != '(' && c != ')' && c != ',')
+    {
+      item += c;
+      continue;
+    }
+    boost::algorithm::trim(item);
+    if (!item.empty())
+      wkt += boost::algorithm::trim_right_copy(item.substr(0, item.find_last_of(" \t")));
+    item.clear();
+    wkt += c;
+  }
+  wkt += coords.substr(geometry_end);
+  return wkt;
+}
+
+// ----------------------------------------------------------------------
+/*!
  * \brief The WKT of the coords of the query type
  */
 // ----------------------------------------------------------------------
@@ -1466,13 +1619,26 @@ std::string EDRQueryParams::coordsToWkt(const std::string& coords)
   if (itsEDRQuery.query_type == EDRQueryType::Area)
   {
     // OGC API EDR: the area is a POLYGON; a MULTIPOLYGON is accepted too (e.g. islands)
-    auto geometry_type = boost::algorithm::to_upper_copy(boost::algorithm::trim_copy(coords));
-    if (!boost::algorithm::starts_with(geometry_type, "POLYGON") &&
-        !boost::algorithm::starts_with(geometry_type, "MULTIPOLYGON"))
+    const auto name = wkt_geometry_name(coords);
+    if (name != "POLYGON" && name != "POLYGONZ" && name != "MULTIPOLYGON" &&
+        name != "MULTIPOLYGONZ")
       throw EDRException("Area query coords must be a POLYGON or MULTIPOLYGON");
+    check_closed_rings(coords);
+    wkt = levelsFromCoords(coords);
   }
-  else if (itsEDRQuery.query_type == EDRQueryType::Position)
-    wkt = parsePosition(coords);
+  else if (itsEDRQuery.query_type == EDRQueryType::Position ||
+           itsEDRQuery.query_type == EDRQueryType::Radius)
+  {
+    const auto name = wkt_geometry_name(coords);
+    if (name != "POINT" && name != "POINTZ" && name != "MULTIPOINT" && name != "MULTIPOINTZ")
+      throw EDRException(to_string(itsEDRQuery.query_type) +
+                         " query coords must be a POINT or MULTIPOINT");
+    // Each point of a position query may have a level of its own
+    if (itsEDRQuery.query_type == EDRQueryType::Position && name == "MULTIPOINTZ")
+      wkt = parsePosition(coords);
+    else
+      wkt = levelsFromCoords(coords);
+  }
   else if (itsEDRQuery.query_type == EDRQueryType::Trajectory ||
            itsEDRQuery.query_type == EDRQueryType::Corridor)
     wkt = parseTrajectoryAndCorridor(coords);
@@ -1843,6 +2009,23 @@ void EDRQueryParams::parseCube(const EDRMetaData& emd)
     auto parts = UtilityFunctions::parseBBoxAndZ(bbox, z, zIsRange, zLo, zHi);
     size_t idx = ((parts.size() == 4) ? 2 : 3);
 
+    if (!itsEDRQuery.crs || itsEDRQuery.crs->isNative() || itsEDRQuery.crs->geographic)
+    {
+      // Latitude is the first coordinate if the axes are swapped
+      const std::size_t x = (itsEDRQuery.crs && itsEDRQuery.crs->swapped ? 1 : 0);
+      check_cube_bbox(Fmi::stod(parts[x]),
+                      Fmi::stod(parts[1 - x]),
+                      Fmi::stod(parts[idx + x]),
+                      Fmi::stod(parts[idx + 1 - x]),
+                      true);
+    }
+    else
+      check_cube_bbox(Fmi::stod(parts[0]),
+                      Fmi::stod(parts[1]),
+                      Fmi::stod(parts[idx]),
+                      Fmi::stod(parts[idx + 1]),
+                      false);
+
     const auto& lower_left_x = parts[0];
     const auto& lower_left_y = parts[1];
     const auto& upper_right_x = parts[idx++];
@@ -1919,6 +2102,12 @@ void EDRQueryParams::parseDateTimeInterval(const std::string& datetime)
   if (endtime.empty() || std::toupper(endtime[0]) == 'P')
     throw EDRException("Invalid 'datetime' interval end '" + endtime + "'");
 
+  const auto t1 = try_parse_time(starttime);
+  const auto t2 = try_parse_time(endtime);
+  if (t1 && t2 && *t1 > *t2)
+    throw EDRException("Invalid 'datetime' interval '" + datetime +
+                       "', the start is after the end");
+
   // Open ends (..) extend to the start or the end of the data
   req.addParameter("starttime", starttime == ".." ? "data" : starttime);
   req.addParameter("endtime", endtime == ".." ? "data" : endtime);
@@ -1953,7 +2142,7 @@ void EDRQueryParams::parseDateTime(const State& /* state */,
     if (!req.getParameter("tz"))
       req.addParameter("tz", "UTC");
 
-    datetime = Fmi::trim_copy(datetime);
+    datetime = upper_case_rfc3339(Fmi::trim_copy(datetime));
 
     // A list of date-times or a repeating interval Rn/start/duration: query the covered time
     // interval, the output is then limited to the listed times

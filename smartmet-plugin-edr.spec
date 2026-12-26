@@ -4,7 +4,7 @@
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
 Version: 26.12.26
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -129,6 +129,14 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-2.fmi
+- The height of POINTZ, POLYGONZ and MULTIPOLYGONZ coords selects the level
+- Position and radius coords must be points, and the rings of area coords must be closed
+- Cube bboxes and datetime intervals in the wrong order are errors
+- Unsupported metadata formats and timestep lists are errors
+- The conformance declaration lists the EDR 1.2 classes and the OpenAPI 3.1 class
+- The landing page gives the conformance and data links with the short relation types too
+
 * Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-1.fmi
 - Timeseries options selecting the producer or the locations are ignored in EDR queries
 

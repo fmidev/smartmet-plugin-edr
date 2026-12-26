@@ -1,0 +1,5 @@
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "radius query coords must be a POINT or MULTIPOINT"
+}

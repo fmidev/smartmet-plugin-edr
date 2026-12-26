@@ -476,6 +476,12 @@ List of positions at defined heights:
 MULTIPOINTZ((x y z),(x1 y1 z1),(x2 y2 z2),(x3 y3 z3))
 ```
 
+A single position can be given with a height as well:
+
+```
+POINTZ(x y z)
+```
+
 ## Radius query
 
 The Radius query returns data within the defined radius of the requested coordinate. The filter constraints are defined by the
@@ -514,6 +520,7 @@ The Area query returns data within the polygon defined by the coords parameter. 
 
 ```
 coords=POLYGON((x y,x1 y1,x2 y2,...​,xn yn, x y))
+coords=POLYGONZ((x y z,x1 y1 z,x2 y2 z,...​,xn yn z, x y z))
 ```
 For instance a polygon that roughly describes an area that contains Southern Finland would look like:
 

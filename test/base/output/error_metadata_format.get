@@ -1,0 +1,5 @@
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "Invalid output format 'xml', metadata is available as json"
+}

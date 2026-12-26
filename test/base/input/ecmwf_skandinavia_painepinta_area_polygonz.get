@@ -1,0 +1,2 @@
+GET /edr/collections/ecmwf_skandinavia_painepinta/area?coords=POLYGONZ((24+60+850,25+60+850,25+61+850,24+60+850))&parameter-name=Temperature&datetime=200809091200 HTTP/1.0
+

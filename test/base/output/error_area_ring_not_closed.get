@@ -1,0 +1,5 @@
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "The rings of area coords must have at least 4 points and be closed, the last point being equal to the first one"
+}

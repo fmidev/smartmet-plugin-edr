@@ -1,0 +1,151 @@
+{
+	"type" : "Coverage",
+	"domain" : 
+	{
+		"domainType" : "MultiPoint",
+		"referencing" : 
+		[
+			{
+				"coordinates" : 
+				[
+					"x",
+					"y"
+				],
+				"system" : 
+				{
+					"id" : "OGC:CRS84",
+					"type" : "GeographicCRS"
+				}
+			},
+			{
+				"coordinates" : 
+				[
+					"z"
+				],
+				"system" : 
+				{
+					"type" : "VerticalCRS",
+					"description" : 
+					{
+						"en" : "Pressure level in hPa"
+					}
+				}
+			},
+			{
+				"coordinates" : 
+				[
+					"t"
+				],
+				"system" : 
+				{
+					"calendar" : "Gregorian",
+					"type" : "TemporalRS"
+				}
+			}
+		],
+		"type" : "Domain",
+		"axes" : 
+		{
+			"composite" : 
+			{
+				"coordinates" : 
+				[
+					"x",
+					"y",
+					"z"
+				],
+				"dataType" : "tuple",
+				"values" : 
+				[
+					[
+						24.15677,
+						60.04250,
+						850
+					],
+					[
+						24.85262,
+						60.01511,
+						850
+					],
+					[
+						24.91417,
+						60.37325,
+						850
+					],
+					[
+						24.97731,
+						60.73194,
+						850
+					]
+				]
+			},
+			"t" : 
+			{
+				"values" : 
+				[
+					"2008-09-09T12:00:00Z"
+				]
+			}
+		}
+	},
+	"parameters" : 
+	{
+		"temperature" : 
+		{
+			"id" : "Temperature",
+			"type" : "Parameter",
+			"description" : 
+			{
+				"fi" : "Ilman lämpötila"
+			},
+			"label" : 
+			{
+				"fi" : "Temperature"
+			},
+			"observedProperty" : 
+			{
+				"id" : "Temperature",
+				"label" : 
+				{
+					"fi" : "Temperature"
+				}
+			},
+			"unit" : 
+			{
+				"id" : "http://codes.wmo.int/common/unit/_degC",
+				"label" : 
+				{
+					"fi" : "Celsius"
+				},
+				"symbol" : 
+				{
+					"type" : "https://qudt.org/vocab/unit/DEG_C",
+					"value" : "°C"
+				}
+			}
+		}
+	},
+	"ranges" : 
+	{
+		"temperature" : 
+		{
+			"axisNames" : 
+			[
+				"composite"
+			],
+			"dataType" : "float",
+			"shape" : 
+			[
+				4
+			],
+			"type" : "NdArray",
+			"values" : 
+			[
+				4.2,
+				3.9,
+				3.0,
+				2.8
+			]
+		}
+	}
+}

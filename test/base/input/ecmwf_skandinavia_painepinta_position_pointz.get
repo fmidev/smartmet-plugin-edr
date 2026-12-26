@@ -1,0 +1,2 @@
+GET /edr/collections/ecmwf_skandinavia_painepinta/position?coords=POINTZ(24.9384+60.1699+850)&parameter-name=Temperature&datetime=200809091200 HTTP/1.0
+

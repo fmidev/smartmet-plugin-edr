@@ -41,6 +41,8 @@ using JsonValue = ::Json::Value;
 
 // OGC API - EDR version the conformance declaration claims
 const char* const EDR_CONF = "http://www.opengis.net/spec/ogcapi-edr-1/1.2/conf/";
+// The normative text of version 1.2 has https in the identifiers
+const char* const EDR_CONF_HTTPS = "https://www.opengis.net/spec/ogcapi-edr-1/1.2/conf/";
 const char* const EDR10_CONF = "http://www.opengis.net/spec/ogcapi-edr-1/1.0/conf/";
 const char* const COMMON_CONF = "http://www.opengis.net/spec/ogcapi-common-1/1.0/conf/";
 const char* const COMMON2_CONF = "http://www.opengis.net/spec/ogcapi-common-2/1.0/conf/";
@@ -391,17 +393,18 @@ void add_edr_parameters(OA::Document& doc,
                 stringSchema(),
                 true));
 
-  doc.addComponent(
-      "parameters",
+  auto datetime = parameter(
       "datetime",
-      parameter(
-          "datetime",
-          "query",
-          "A time (RFC 3339), an interval start/end where either end may be '..', a comma "
-          "separated list of times, or a repeating interval Rn/start/duration. Times without a "
-          "UTC offset are UTC. By default the time of the data closest to the current time is "
-          "used.",
-          stringSchema()));
+      "query",
+      "A time (RFC 3339), an interval start/end where either end may be '..', a comma "
+      "separated list of times, or a repeating interval Rn/start/duration. Times without a "
+      "UTC offset are UTC. By default the time of the data closest to the current time is "
+      "used.",
+      stringSchema());
+  // These are given in the standard, and the OGC test suite requires them
+  datetime["style"] = "form";
+  datetime["explode"] = false;
+  doc.addComponent("parameters", "datetime", datetime);
   doc.addComponent(
       "parameters",
       "z",
@@ -1309,6 +1312,11 @@ JsonValue ts_parameter(const TSParameter& p,
         root + "/conformance", OA::REL_CONFORMANCE, "application/json", "Conformance classes"));
     links.append(
         OA::link(root + "/collections", OA::REL_DATA, "application/json", "Collections of data"));
+    // EDR requires the short relation types, OGC API - Common the URIs above
+    links.append(
+        OA::link(root + "/conformance", "conformance", "application/json", "Conformance classes"));
+    links.append(
+        OA::link(root + "/collections", "data", "application/json", "Collections of data"));
     return doc;
   }
   catch (...)
@@ -1317,14 +1325,19 @@ JsonValue ts_parameter(const TSParameter& p,
   }
 }
 
-::Json::Value conformance()
+::Json::Value conformance(bool openapi)
 {
   JsonValue doc;
   auto& classes = doc["conformsTo"];
   classes.append(std::string(COMMON_CONF) + "core");
   classes.append(std::string(COMMON2_CONF) + "collections");
-  for (const char* name : {"core", "collections", "queries", "json", "geojson", "covjson"})
-    classes.append(std::string(EDR_CONF) + name);
+  for (const char* prefix : {EDR_CONF, EDR_CONF_HTTPS})
+  {
+    for (const char* name : {"core", "collections", "queries", "json", "geojson", "covjson"})
+      classes.append(std::string(prefix) + name);
+    if (openapi)
+      classes.append(std::string(prefix) + "oas31");
+  }
   // The EDR 1.0 classes for clients and test suites which look for them
   for (const char* name : {"core", "collections", "json", "geojson", "covjson"})
     classes.append(std::string(EDR10_CONF) + name);

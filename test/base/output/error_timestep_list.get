@@ -1,0 +1,5 @@
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "Invalid timestep value '60,120', lists and ranges are not supported"
+}

@@ -1,0 +1,5 @@
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "Invalid 'datetime' interval '2008-08-06T12:00:00Z/2008-08-05T12:00:00Z', the start is after the end"
+}

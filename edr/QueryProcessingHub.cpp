@@ -839,7 +839,7 @@ std::shared_ptr<std::string> QueryProcessingHub::processMetaDataQuery(const Stat
       const auto& config = state.getPlugin().itsConfig;
       auto result = (edr_query.instance_id == "landing"
                          ? ApiDefinition::landingPage(config, edr_query.host)
-                         : ApiDefinition::conformance());
+                         : ApiDefinition::conformance(config.openAPISettings().enabled));
       ::Json::StreamWriterBuilder builder;
       builder["indentation"] = "  ";
       builder["emitUTF8"] = true;

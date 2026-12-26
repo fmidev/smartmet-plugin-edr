@@ -29,7 +29,8 @@ namespace ApiDefinition
 ::Json::Value landingPage(const Config& config, const std::string& root);
 
 // GET <root>/conformance
-::Json::Value conformance();
+// The OpenAPI class is declared if the API definition is available
+::Json::Value conformance(bool openapi);
 
 // The OpenAPI definition of the EDR API. Paths are relative to the EDR root URL.
 Spine::OpenAPI::Document edr(const Config& config, const EngineMetaData& metadata);

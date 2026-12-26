@@ -1,0 +1,2 @@
+GET /edr/collections/pal_skandinavia/radius?coords=LINESTRING(24+60,25+60)&within=10&within-units=km&datetime=2008-08-05T12:00:00Z&parameter-name=Temperature HTTP/1.0
+

@@ -1,0 +1,5 @@
+{
+  "title" : "An error occurred",
+  "status" : 400,
+  "detail" : "Invalid bbox parameter, latitudes must be in the range -90...90"
+}

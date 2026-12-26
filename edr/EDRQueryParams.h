@@ -81,6 +81,7 @@ class EDRQueryParams
   void parseCoords(const EDRMetaData& emd, const std::string& coordinates);
   void parseWithin(std::string& coords);
   std::string coordsToWkt(const std::string& coords);
+  std::string levelsFromCoords(const std::string& coords);
   void corridorCentreLevels(std::string& centre_lo, std::string& centre_hi) const;
   void parseCorridorHeight(const EDRMetaData& emd);
   void addWktParameters(const EDRMetaData& emd, const std::string& wkt);
