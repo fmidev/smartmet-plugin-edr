@@ -4,7 +4,7 @@
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
 Version: 26.12.28
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -129,6 +129,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-2.fmi
+- Added the option themes of collection_info: topics of the WMO topic hierarchy for the collection metadata
+- Conformance declares the published OGC API - Common Part 2 classes
+
 * Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-1.fmi
 - Alternative producers separated by commas are accepted in /timeseries requests
 - NaN is the missing value text of format=wxml

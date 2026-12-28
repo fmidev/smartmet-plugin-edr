@@ -78,6 +78,23 @@ Link: (none)
 		"EPSG:4326",
 		"native"
 	],
+	"themes" : 
+	[
+		{
+			"concepts" : 
+			[
+				{
+					"id" : "weather/prediction/forecast/short-range/deterministic/limited-area",
+					"url" : "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline/weather/prediction/forecast/short-range/deterministic/limited-area"
+				},
+				{
+					"id" : "weather/prediction/forecast/medium-range/deterministic/limited-area",
+					"url" : "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline/weather/prediction/forecast/medium-range/deterministic/limited-area"
+				}
+			],
+			"scheme" : "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline"
+		}
+	],
 	"data_queries" : 
 	{
 		"area" : 

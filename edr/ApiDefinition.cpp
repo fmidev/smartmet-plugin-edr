@@ -46,6 +46,7 @@ const char* const EDR_CONF_HTTPS = "https://www.opengis.net/spec/ogcapi-edr-1/1.
 const char* const EDR10_CONF = "http://www.opengis.net/spec/ogcapi-edr-1/1.0/conf/";
 const char* const COMMON_CONF = "http://www.opengis.net/spec/ogcapi-common-1/1.0/conf/";
 const char* const COMMON2_CONF = "http://www.opengis.net/spec/ogcapi-common-2/1.0/conf/";
+const char* const COMMON2_CONF_HTTPS = "https://www.opengis.net/spec/ogcapi-common-2/1.0/conf/";
 
 const char* const TAG_CAPABILITIES = "Capabilities";
 const char* const TAG_METADATA = "Collection metadata";
@@ -271,6 +272,16 @@ void add_edr_schemas(OA::Document& doc)
   cp["title"] = stringSchema();
   cp["description"] = stringSchema();
   cp["keywords"] = arraySchema(stringSchema());
+  JsonValue topic = object;
+  topic["required"].append("id");
+  topic["properties"]["id"] = stringSchema();
+  topic["properties"]["url"] = stringSchema();
+  JsonValue theme = object;
+  theme["required"].append("concepts");
+  theme["required"].append("scheme");
+  theme["properties"]["concepts"] = arraySchema(topic);
+  theme["properties"]["scheme"] = stringSchema();
+  cp["themes"] = arraySchema(theme);
   cp["links"] = arraySchema(ref("schemas", "link"));
   cp["extent"] = ref("schemas", "extent");
   cp["data_queries"] = object;
@@ -1331,6 +1342,9 @@ JsonValue ts_parameter(const TSParameter& p,
   auto& classes = doc["conformsTo"];
   classes.append(std::string(COMMON_CONF) + "core");
   classes.append(std::string(COMMON2_CONF) + "collections");
+  // The published version of Common Part 2 has https in the identifiers
+  for (const char* name : {"collections", "json"})
+    classes.append(std::string(COMMON2_CONF_HTTPS) + name);
   for (const char* prefix : {EDR_CONF, EDR_CONF_HTTPS})
   {
     for (const char* name : {"core", "collections", "queries", "json", "geojson", "covjson"})

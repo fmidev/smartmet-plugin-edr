@@ -1027,6 +1027,41 @@ void Config::parse_visible_collections(const SourceEngine &source_engine)
   }
 }
 
+// ----------------------------------------------------------------------
+/*!
+ * \brief Parse the themes of a collection: topics of the WMO topic hierarchy
+ *
+ * The topics are relative to the URI of the hierarchy, e.g. weather/aviation/metar
+ */
+// ----------------------------------------------------------------------
+
+std::vector<std::string> Config::parse_collection_themes(const libconfig::Setting &settings,
+                                                         const std::string &path)
+{
+  std::vector<std::string> themes;
+  if (!settings.exists("themes"))
+    return themes;
+
+  const libconfig::Setting &themesSetting = settings["themes"];
+  check_setting_isarray(themesSetting, path + ".themes");
+
+  for (int i = 0; i < themesSetting.getLength(); i++)
+  {
+    const std::string themePath = path + ".themes[" + Fmi::to_string(i) + "]";
+    check_setting_isstring(themesSetting[i], themePath);
+
+    const std::string theme = static_cast<const char *>(themesSetting[i]);
+    if (theme.empty() || theme.front() == '/' || theme.find(':') != std::string::npos)
+      throw Fmi::Exception(BCP,
+                           "Configuration file error. " + themePath +
+                               " must be a topic relative to the WMO topic hierarchy, for example "
+                               "weather/aviation/metar")
+          .addParameter("Value", theme);
+    themes.push_back(theme);
+  }
+  return themes;
+}
+
 void Config::process_collection_info(SourceEngine source_engine)
 {
   try
@@ -1071,8 +1106,11 @@ void Config::process_collection_info(SourceEngine source_engine)
             keywords.insert((std::string((const char *)keywordsSetting[j])));
           }
         }
-        if (!id.empty() && (!title.empty() || !description.empty() || !keywords.empty()))
-          itsCollectionInfo.addInfo(source_engine, id, title, description, keywords);
+        const auto themes = parse_collection_themes(collectionSettings, collectionPath);
+
+        if (!id.empty() &&
+            (!title.empty() || !description.empty() || !keywords.empty() || !themes.empty()))
+          itsCollectionInfo.addInfo(source_engine, id, title, description, keywords, themes);
       }
     }
 

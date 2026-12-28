@@ -109,6 +109,9 @@ def check_error_handling(base):
           f"expected a 4xx RFC 9457 problem details response, got {status} {ctype}", level="WARN")
 
 
+WMO_TOPICS = "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline"
+
+
 def check_collection_core(cid, coll):
     target = cid
     # identifier
@@ -120,6 +123,12 @@ def check_collection_core(cid, coll):
     if licenses:
         check(all(l.get("type") == "text/html" for l in licenses),
               "/req/core/collection_license C", target, "license link type is not text/html")
+    # themes (MetOcean Common profile)
+    check(any(t.get("scheme") == WMO_TOPICS and t.get("concepts") and
+              all(c.get("id") and not c["id"].startswith(("/", "http")) for c in t["concepts"])
+              for t in coll.get("themes", [])),
+          "/req/collections/themes A", target,
+          "no theme of the WMO topic hierarchy", level="WARN")
     # title
     title = coll.get("title", "")
     check(bool(title), "/req/core/collection_title A", target, "no title")

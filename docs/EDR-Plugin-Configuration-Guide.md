@@ -263,6 +263,7 @@ collection_info:
 			title = "Title for collection pal_skandinavia";
 			description = "Description for collection pal_skandinavia";
 			keywords = ["pal_skandinavia"];
+			themes = ["weather/prediction/forecast/short-range/deterministic/limited-area"];
 		},
                 ...
 	),
@@ -273,6 +274,7 @@ collection_info:
 			title = "METAR message";
 			description = "A METAR describes the current weather conditions at a location";
 			keywords = ["METAR"];
+			themes = ["weather/aviation/metar"];
                 },
                 ...
         ),
@@ -287,6 +289,24 @@ collection_info:
                 ...
         )
 }
+```
+
+The optional `themes` classify the collection with the [WMO topic hierarchy](https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline), as the OGC MetOcean profiles require. The values are topics relative to the hierarchy, such as `weather/surface-based-observations/synop`, and a collection may have several. The engines do not know the themes, so they must be configured for grid collections too; an entry of `grid_engine` with only `id` and `themes` is enough. The themes are shown in the collection metadata as
+
+```
+"themes" :
+[
+	{
+		"concepts" :
+		[
+			{
+				"id" : "weather/aviation/metar",
+				"url" : "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline/weather/aviation/metar"
+			}
+		],
+		"scheme" : "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline"
+	}
+]
 ```
 
 # Parameter info

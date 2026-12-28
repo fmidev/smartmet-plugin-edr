@@ -1,0 +1,2 @@
+GET /edr/collections/metar HTTP/1.0
+

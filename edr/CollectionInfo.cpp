@@ -22,13 +22,15 @@ void CollectionInfoContainer::addInfo(SourceEngine theSource,
                                       const std::string& theId,
                                       const std::string& theTitle,
                                       const std::string& theDescription,
-                                      const std::set<std::string>& theKeywords)
+                                      const std::set<std::string>& theKeywords,
+                                      const std::vector<std::string>& theThemes)
 {
   CollectionInfoItems& info_items = itsData[theSource];
   CollectionInfo& info = info_items[theId];
   info.title = theTitle;
   info.description = theDescription;
   info.keywords = theKeywords;
+  info.themes = theThemes;
 }
 
 void CollectionInfoContainer::addVisibleCollections(SourceEngine theSource,

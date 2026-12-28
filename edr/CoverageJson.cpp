@@ -1766,6 +1766,31 @@ Json::Value collection_keywords(const EDRMetaData &collection_emd,
   return keywords;
 }
 
+// Themes of a collection: the configured topics of the WMO topic hierarchy, in the form of
+// OGC API - Records as required by the OGC MetOcean profiles
+Json::Value collection_themes(const std::vector<std::string> &topics)
+{
+  static const std::string scheme =
+      "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline";
+
+  auto concepts = Json::Value(Json::ValueType::arrayValue);
+  for (const auto &topic : topics)
+  {
+    auto item = Json::Value(Json::ValueType::objectValue);
+    item["id"] = Json::Value(topic);
+    item["url"] = Json::Value(scheme + "/" + topic);
+    concepts.append(item);
+  }
+
+  auto theme = Json::Value(Json::ValueType::objectValue);
+  theme["concepts"] = concepts;
+  theme["scheme"] = Json::Value(scheme);
+
+  auto themes = Json::Value(Json::ValueType::arrayValue);
+  themes.append(theme);
+  return themes;
+}
+
 // The link to the collection itself
 Json::Value collection_link(const EDRQuery &edr_query, const std::string &producer)
 {
@@ -1856,6 +1881,10 @@ Json::Value parse_edr_metadata_collections(const EDRProducerMetaData &epmd,
 
       if (keywords.size() > 0)
         value["keywords"] = keywords;
+
+      // Themes are known only from the configuration
+      if (collection_emd.collection_info && !collection_emd.collection_info->themes.empty())
+        value["themes"] = collection_themes(collection_emd.collection_info->themes);
 
       // Array of links (mandatory)
       auto links = Json::Value(Json::ValueType::arrayValue);

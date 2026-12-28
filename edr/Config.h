@@ -247,6 +247,8 @@ class Config : private boost::noncopyable
   void parse_config_api_settings();
   void parse_config_collection_info();
   void process_collection_info(SourceEngine source_engine);
+  static std::vector<std::string> parse_collection_themes(const libconfig::Setting &settings,
+                                                          const std::string &path);
   void parse_visible_collections(const SourceEngine &source_engine);
   License parse_config_license(const std::string &path, const std::string &setting);
   void parse_config_licenses();

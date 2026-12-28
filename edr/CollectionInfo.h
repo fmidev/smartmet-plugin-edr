@@ -9,6 +9,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace SmartMet::Plugin::EDR
 {
@@ -27,6 +28,8 @@ struct CollectionInfo
   std::string title;
   std::string description;
   std::set<std::string> keywords;
+  // Topics of the WMO earth-system-discipline topic hierarchy, e.g. weather/aviation/metar
+  std::vector<std::string> themes;
 };
 
 using CollectionInfoItems = std::map<std::string, CollectionInfo>;
@@ -39,7 +42,8 @@ class CollectionInfoContainer
                const std::string& theId,
                const std::string& theTitle,
                const std::string& theDescription,
-               const std::set<std::string>& theKeywords);
+               const std::set<std::string>& theKeywords,
+               const std::vector<std::string>& theThemes);
   void addVisibleCollections(SourceEngine theSource, const std::set<std::string>& theCollections);
   const CollectionInfo& getInfo(SourceEngine theSource, const std::string& theId) const;
   bool isVisibleCollection(SourceEngine theSource, const std::string& theCollectionName) const;

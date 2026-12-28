@@ -1,0 +1,250 @@
+{
+	"id" : "metar",
+	"title" : "METAR message",
+	"description" : "A METAR describes the current weather conditions at a location",
+	"links" : 
+	[
+		{
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar",
+			"hreflang" : "en",
+			"rel" : "self",
+			"type" : "application/json"
+		},
+		{
+			"href" : "https://en.ilmatieteenlaitos.fi/open-data-licence",
+			"hreflang" : "en",
+			"rel" : "license",
+			"type" : "text/html"
+		},
+		{
+			"title" : "Area query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar/area",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Corridor query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar/corridor",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Items query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar/items",
+			"rel" : "items",
+			"type" : "application/geo+json"
+		},
+		{
+			"title" : "Locations query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar/locations",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Position query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar/position",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Radius query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar/radius",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		},
+		{
+			"title" : "Trajectory query",
+			"href" : "http://smartmet.fmi.fi/edr/collections/metar/trajectory",
+			"rel" : "data",
+			"type" : "application/vnd.cov+json"
+		}
+	],
+	"output_formats" : 
+	[
+		"CoverageJSON",
+		"GeoJSON",
+		"IWXXM",
+		"TAC"
+	],
+	"keywords" : 
+	[
+		"METAR"
+	],
+	"crs" : 
+	[
+		"OGC:CRS84",
+		"EPSG:3067",
+		"EPSG:4326"
+	],
+	"themes" : 
+	[
+		{
+			"concepts" : 
+			[
+				{
+					"id" : "weather/aviation/metar",
+					"url" : "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline/weather/aviation/metar"
+				}
+			],
+			"scheme" : "https://codes.wmo.int/wis/topic-hierarchy/earth-system-discipline"
+		}
+	],
+	"data_queries" : 
+	{
+		"area" : 
+		{
+			"link" : 
+			{
+				"title" : "Area query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/metar/area",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"default_output_format" : "CoverageJSON",
+					"query_type" : "area"
+				}
+			}
+		},
+		"corridor" : 
+		{
+			"link" : 
+			{
+				"title" : "Corridor query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/metar/corridor",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"default_output_format" : "CoverageJSON",
+					"height_units" : [],
+					"query_type" : "corridor",
+					"width_units" : 
+					[
+						"m",
+						"km",
+						"mi"
+					]
+				}
+			}
+		},
+		"items" : 
+		{
+			"link" : 
+			{
+				"title" : "Items query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/metar/items",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/geo+json",
+				"variables" : 
+				{
+					"query_type" : "items"
+				}
+			}
+		},
+		"locations" : 
+		{
+			"link" : 
+			{
+				"title" : "Locations query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/metar/locations",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"default_output_format" : "CoverageJSON",
+					"multiple_locations" : false,
+					"query_type" : "locations"
+				}
+			}
+		},
+		"position" : 
+		{
+			"link" : 
+			{
+				"title" : "Position query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/metar/position",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"default_output_format" : "CoverageJSON",
+					"query_type" : "position"
+				}
+			}
+		},
+		"radius" : 
+		{
+			"link" : 
+			{
+				"title" : "Radius query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/metar/radius",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"default_output_format" : "CoverageJSON",
+					"query_type" : "radius",
+					"within_units" : 
+					[
+						"m",
+						"km",
+						"mi"
+					]
+				}
+			}
+		},
+		"trajectory" : 
+		{
+			"link" : 
+			{
+				"title" : "Trajectory query",
+				"href" : "http://smartmet.fmi.fi/edr/collections/metar/trajectory",
+				"hreflang" : "en",
+				"rel" : "data",
+				"type" : "application/vnd.cov+json",
+				"variables" : 
+				{
+					"default_output_format" : "CoverageJSON",
+					"query_type" : "trajectory"
+				}
+			}
+		}
+	},
+	"extent" : 
+	{
+		"spatial" : 
+		{
+			"crs" : "OGC:CRS84",
+			"bbox" : 
+			[
+				[
+					19.9034,
+					60.1247,
+					29.6116,
+					68.6133
+				]
+			]
+		}
+	},
+	"parameter_names" : 
+	{
+		"message" : 
+		{
+			"id" : "message",
+			"description" : "Aviation message",
+			"label" : "message",
+			"type" : "Parameter",
+			"observedProperty" : 
+			{
+				"label" : "message"
+			}
+		}
+	}
+}
