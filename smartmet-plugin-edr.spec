@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.26
-Release: 2%{?dist}.fmi
+Version: 26.12.28
+Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -129,6 +129,15 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-1.fmi
+- Alternative producers separated by commas are accepted in /timeseries requests
+- NaN is the missing value text of format=wxml
+- Fixed grid queries of a bounding box with a radius outside the known areas
+- Fixed grid data having fewer values than timesteps
+- Fixed the radius of a path given as coordinates in observation queries, it was a thousand times too large
+- grouplocations place names are searched in the language of the request
+- The configuration is reloaded only when it has changed
+
 * Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-2.fmi
 - The height of POINTZ, POLYGONZ and MULTIPOLYGONZ coords selects the level
 - Position and radius coords must be points, and the rings of area coords must be closed
