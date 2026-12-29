@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.28
-Release: 2%{?dist}.fmi
+Version: 26.12.29
+Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
 URL: https://github.com/fmidev/smartmet-plugin-edr
@@ -129,6 +129,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Tue Dec 29 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.29-1.fmi
+- AVI temporal extent: read the messages in parts to stay within the row limit of the engine
+
 * Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-2.fmi
 - Added the option themes of collection_info: topics of the WMO topic hierarchy for the collection metadata
 - Conformance declares the published OGC API - Common Part 2 classes
