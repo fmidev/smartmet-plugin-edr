@@ -217,7 +217,9 @@ avi collections, so `/instances` is rejected for them.
   periods. Reading the whole period is slow, so it is done once in
   `avi.metadata_full_read_interval` minutes; the refreshes between them read only the
   messages of the last `avi.metadata_read_overlap` minutes before the previous refresh
-  and add their times to the ones kept from earlier readings.
+  and add their times to the ones kept from earlier readings. The messages are queried at
+  most five days at a time, and in shorter parts if a query exceeds the row limit of the
+  avi engine (`message.maxrows`, at most 100000).
 
 `EngineMetaData::removeDuplicates` resolves a collection name present in several
 engines in the priority order querydata, grid, observation, avi.

@@ -70,6 +70,11 @@ namespace EDR
 {
 constexpr std::size_t MAX_TIME_PERIODS = 300;
 constexpr int DEFAULT_PRECISION = -1;
+#ifndef WITHOUT_AVI
+// Length of the time range of one query when reading the avi message times
+constexpr int AVI_METADATA_MAX_PART_MINUTES = 5 * 24 * 60;
+constexpr int AVI_METADATA_MIN_PART_MINUTES = 60;
+#endif
 
 namespace
 {
@@ -820,6 +825,65 @@ edr_temporal_extent get_station_temporal_extent(const std::set<Fmi::DateTime> &t
   return extent;
 }
 
+// Whether a message query failed because it exceeded the row limit of the avi engine. The engine
+// has no other indication of it than the text of the original exception.
+
+bool is_avi_row_limit_exceeded(const Fmi::Exception &exception)
+{
+  return std::string(exception.what()).find("Max number of rows exceeded") != std::string::npos;
+}
+
+// Read the messages of a time range in parts. The avi engine limits the number of rows of a query
+// (message.maxrows, at most 100000), and the messages of the whole period can exceed it. If a part
+// exceeds the limit, it and the rest of the range are read in shorter parts.
+//
+// Messages valid at the border of two parts are returned for both of them.
+
+void readAviMessages(
+    const Engine::Avi::Engine &aviEngine,
+    const SmartMet::Engine::Avi::QueryOptions &queryOptions,
+    const Fmi::DateTime &startTime,
+    const Fmi::DateTime &endTime,
+    const std::function<void(SmartMet::Engine::Avi::StationQueryData &)> &processMessages)
+{
+  try
+  {
+    const auto sqlTime = [](const Fmi::DateTime &t)
+    { return "timestamptz '" + Fmi::date_time::to_iso_string(t) + "Z'"; };
+
+    int partMinutes = AVI_METADATA_MAX_PART_MINUTES;
+    auto partStart = startTime;
+
+    while (partStart < endTime)
+    {
+      const auto partEnd = std::min(endTime, partStart + Fmi::Minutes(partMinutes));
+
+      // The engine takes the ends of the range as open; the parts overlap by a minute to get
+      // the messages valid only at the border too
+      auto options = queryOptions;
+      options.itsTimeOptions.itsStartTime = sqlTime(partStart);
+      options.itsTimeOptions.itsEndTime = sqlTime(std::min(endTime, partEnd + Fmi::Minutes(1)));
+
+      try
+      {
+        auto aviData = aviEngine.queryStationsAndMessages(options);
+        processMessages(aviData);
+        partStart = partEnd;
+      }
+      catch (const Fmi::Exception &exception)
+      {
+        if (!is_avi_row_limit_exceeded(exception) || partMinutes <= AVI_METADATA_MIN_PART_MINUTES)
+          throw;
+        partMinutes = std::max(partMinutes / 2, AVI_METADATA_MIN_PART_MINUTES);
+      }
+    }
+  }
+  catch (...)
+  {
+    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+  }
+}
+
 void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
                           const Config &config,
                           const std::string &message_type,
@@ -876,10 +940,6 @@ void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
 
     messageTimes.readTime = now;
 
-    queryOptions.itsTimeOptions.itsStartTime =
-        "timestamptz '" + Fmi::date_time::to_iso_string(startTime) + "Z'";
-    queryOptions.itsTimeOptions.itsEndTime =
-        "timestamptz '" + Fmi::date_time::to_iso_string(now) + "Z'";
     queryOptions.itsTimeOptions.itsTimeFormat = "iso";
     //
     // Do not query distinct, it pulls in message field in aviengine to use it for sorting
@@ -951,13 +1011,21 @@ void getAviTemporalExtent(const Engine::Avi::Engine &aviEngine,
       queryOptions.itsMessageFormat = TAC_FORMAT;
       // itsFilterMETARs defaults to true; the engine gates the LIKE 'METAR%' predicate on the
       // message type, so it does not incorrectly filter TAF or SIGMET collections.
-      auto tacData = aviEngine.queryStationsAndMessages(queryOptions);
-      processAviData(tacData, tacTimes);
+      readAviMessages(aviEngine,
+                      queryOptions,
+                      startTime,
+                      now,
+                      [&](SmartMet::Engine::Avi::StationQueryData &aviData)
+                      { processAviData(aviData, tacTimes); });
 
       queryOptions.itsMessageFormat = IWXXM_FORMAT;
       queryOptions.itsFilterMETARs = false;
-      auto iwxxmData = aviEngine.queryStationsAndMessages(queryOptions);
-      processAviData(iwxxmData, iwxxmTimes);
+      readAviMessages(aviEngine,
+                      queryOptions,
+                      startTime,
+                      now,
+                      [&](SmartMet::Engine::Avi::StationQueryData &aviData)
+                      { processAviData(aviData, iwxxmTimes); });
     }
     catch (...)
     {
