@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-plugin-%{DIRNAME}
 Summary: SmartMet edr plugin
 Name: %{SPECNAME}
-Version: 26.12.29
+Version: 26.12.30
 Release: 1%{?dist}.fmi
 License: MIT
 Group: SmartMet/Plugins
@@ -129,6 +129,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_datadir}/smartmet/config-schema/plugins.edr.json
 
 %changelog
+* Wed Dec 30 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.30-1.fmi
+- Grid time series whose start or end time depends on the data no longer begin with missing values at the times of a generation which is about to be deleted
+
 * Tue Dec 29 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.29-1.fmi
 - AVI temporal extent: read the messages in parts to stay within the row limit of the engine
 

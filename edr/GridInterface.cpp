@@ -443,8 +443,16 @@ void GridInterface::getDataTimes(const AreaProducers& areaproducers,
 
 namespace
 {
+// The QueryServer does not read a generation which is about to be deleted
+bool is_deleted_soon(const T::GenerationInfo& generationInfo)
+{
+  const time_t requiredAccessTime = time(nullptr) + 120;
+  return (generationInfo.mDeletionTime > 0 && generationInfo.mDeletionTime < requiredAccessTime);
+}
+
 // The generations selected by the query: the given analysis time, the latest or the
-// oldest ready generation, or all ready generations. Missing generations are null.
+// oldest ready generation, or all ready generations. Missing generations and the ones
+// to be deleted soon are null: their times would have no values.
 std::vector<T::GenerationInfo*> select_query_generations(const QueryServer::Query& gridQuery,
                                                          T::GenerationInfoList& generationInfoList)
 {
@@ -467,6 +475,9 @@ std::vector<T::GenerationInfo*> select_query_generations(const QueryServer::Quer
         generations.push_back(generationInfo);
     }
   }
+  for (auto*& generationInfo : generations)
+    if (generationInfo != nullptr && is_deleted_soon(*generationInfo))
+      generationInfo = nullptr;
   return generations;
 }
 }  // namespace
